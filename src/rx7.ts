@@ -1,7 +1,18 @@
-import { localMatrix, mergeMeshGeometry } from "./mesh-merge.mjs";
+import type {
+  BufferGeometry,
+  Group,
+  Material,
+  Mesh,
+  MeshPhysicalMaterial,
+  Object3D,
+  Vector2Tuple,
+  Vector3Tuple,
+} from "three";
+import type { MaterialMesh, SceneObject, ThreeRuntime } from "./three.ts";
+import { localMatrix, mergeMeshGeometry } from "./mesh-merge.ts";
 
 /* Procedural FD3S RX-7. All geometry and decals are generated locally. */
-export function createRX7(THREE) {
+export function createRX7(THREE: ThreeRuntime) {
   "use strict";
   const group = new THREE.Group();
   group.name = "Mazda RX-7 FD3S";
@@ -11,10 +22,10 @@ export function createRX7(THREE) {
   const shell = new THREE.Group();
   shell.position.y = -0.56;
   body.add(shell);
-  const wheels = [],
-    frontWheels = [],
-    tailLights = [],
-    headLights = [];
+  const wheels: Group[] = [],
+    frontWheels: Group[] = [],
+    tailLights: Mesh<BufferGeometry, MeshPhysicalMaterial>[] = [],
+    headLights: MaterialMesh[] = [];
   const paint = new THREE.MeshPhysicalMaterial({
     color: 0xa60e25,
     metalness: 0.64,
@@ -87,25 +98,38 @@ export function createRX7(THREE) {
     emissiveIntensity: 0.28,
     roughness: 0.35,
   });
-  function mesh(geometry, material, parent = shell) {
+  function mesh<M extends Material>(geometry: BufferGeometry, material: M, parent = shell) {
     const m = new THREE.Mesh(geometry, material);
     m.castShadow = true;
     m.receiveShadow = true;
     parent.add(m);
     return m;
   }
-  function box(w, h, d, x, y, z, material = paint, parent = shell) {
+  function box<M extends Material>(
+    w: number, h: number, d: number, x: number, y: number, z: number,
+    material: M, parent?: Group,
+  ): Mesh<BufferGeometry, M>;
+  function box(
+    w: number, h: number, d: number, x: number, y: number, z: number,
+    material: Material = paint, parent = shell,
+  ) {
     const m = mesh(new THREE.BoxGeometry(w, h, d), material, parent);
     m.position.set(x, y, z);
     return m;
   }
-  function ellipsoid(x, y, z, sx, sy, sz, material = paint, parent = shell) {
+  function ellipsoid(
+    x: number, y: number, z: number, sx: number, sy: number, sz: number,
+    material: Material = paint, parent = shell,
+  ) {
     const m = mesh(new THREE.SphereGeometry(1, 24, 12), material, parent);
     m.scale.set(sx, sy, sz);
     m.position.set(x, y, z);
     return m;
   }
-  function roundedBox(w, h, d, r, x, y, z, material = paint, parent = shell) {
+  function roundedBox(
+    w: number, h: number, d: number, r: number, x: number, y: number, z: number,
+    material: Material = paint, parent = shell,
+  ) {
     r = Math.min(r, w / 2 - 0.001, h / 2 - 0.001);
     const shape = new THREE.Shape(),
       a = -w / 2,
@@ -129,7 +153,7 @@ export function createRX7(THREE) {
     m.position.set(x, y, z);
     return m;
   }
-  function poly(points, material, parent = shell) {
+  function poly(points: Vector3Tuple[], material: Material, parent = shell) {
     const p = [];
     for (const point of points) p.push(...point);
     const indices = [];
@@ -140,7 +164,7 @@ export function createRX7(THREE) {
     geo.computeVertexNormals();
     return mesh(geo, material, parent);
   }
-  function tube(points, r, material = trim, parent = shell) {
+  function tube(points: Vector3Tuple[], r: number, material: Material = trim, parent = shell) {
     const curve = new THREE.CatmullRomCurve3(
       points.map((p) => new THREE.Vector3(...p)),
     );
@@ -156,7 +180,7 @@ export function createRX7(THREE) {
       parent,
     );
   }
-  function bar(a, b, r, material = paint, parent = shell) {
+  function bar(a: Vector3Tuple, b: Vector3Tuple, r: number, material: Material = paint, parent = shell) {
     const va = new THREE.Vector3(...a),
       vb = new THREE.Vector3(...b),
       d = vb.clone().sub(va);
@@ -169,7 +193,7 @@ export function createRX7(THREE) {
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
     return m;
   }
-  const widthSections = [
+  const widthSections: Vector2Tuple[] = [
     [-2.17, 0.74],
     [-2.07, 0.835],
     [-1.82, 0.885],
@@ -181,7 +205,7 @@ export function createRX7(THREE) {
     [2.04, 0.785],
     [2.15, 0.66],
   ];
-  const heightSections = [
+  const heightSections: Vector2Tuple[] = [
     [-2.17, 0.64],
     [-2.02, 0.755],
     [-1.55, 0.775],
@@ -192,7 +216,7 @@ export function createRX7(THREE) {
     [1.88, 0.65],
     [2.15, 0.455],
   ];
-  function interp(a, z) {
+  function interp(a: Vector2Tuple[], z: number) {
     for (let i = 1; i < a.length; i++) {
       if (z <= a[i][0]) {
         const t = (z - a[i - 1][0]) / (a[i][0] - a[i - 1][0]);
@@ -201,10 +225,10 @@ export function createRX7(THREE) {
     }
     return a[a.length - 1][1];
   }
-  function width(z) {
+  function width(z: number) {
     return interp(widthSections, z);
   }
-  function crown(z, u) {
+  function crown(z: number, u: number) {
     const f =
       Math.exp(-Math.pow((z - 1.2) / 0.48, 2)) +
       Math.exp(-Math.pow((z + 1.225) / 0.48, 2));
@@ -266,7 +290,7 @@ export function createRX7(THREE) {
     g.computeVertexNormals();
     mesh(g, paint);
     for (const axle of [-1.225, 1.2]) {
-      const points = [];
+      const points: Vector3Tuple[] = [];
       for (let i = 0; i <= 24; i++) {
         const a = (Math.PI * i) / 24,
           z = axle + 0.382 * Math.cos(a);
@@ -292,7 +316,9 @@ export function createRX7(THREE) {
   }
   box(1.38, 0.055, 0.17, 0, 0.25, -2.095, trim);
   // The canopy is individually shaped: painted roof, steep front glass and large rear hatch.
-  function canopySurface(z0, z1, y0, y1, w0, w1, material) {
+  function canopySurface(
+    z0: number, z1: number, y0: number, y1: number, w0: number, w1: number, material: Material,
+  ) {
     const p = [],
       ix = [],
       nz = 10,
@@ -327,10 +353,10 @@ export function createRX7(THREE) {
   canopySurface(0.23, 0.94, 1.223, 0.812, 0.605, 0.757, glass);
   canopySurface(-1.45, -0.61, 0.815, 1.225, 0.74, 0.609, glass);
   for (const s of [-1, 1]) {
-    const a = [s * 0.757, 0.784, 0.91],
-      b = [s * 0.605, 1.149, 0.23],
-      c = [s * 0.609, 1.152, -0.61],
-      d = [s * 0.74, 0.784, -1.45];
+    const a: Vector3Tuple = [s * 0.757, 0.784, 0.91],
+      b: Vector3Tuple = [s * 0.605, 1.149, 0.23],
+      c: Vector3Tuple = [s * 0.609, 1.152, -0.61],
+      d: Vector3Tuple = [s * 0.74, 0.784, -1.45];
     poly([a, b, [s * 0.61, 1.15, -0.26], [s * 0.79, 0.774, -0.28]], glass);
     poly(
       [
@@ -392,7 +418,7 @@ export function createRX7(THREE) {
   bar([0.13, 0.807, 0.88], [0.54, 0.82, 0.79], 0.007, trim);
   // Hood panel seams preserve the long low RX-7 nose.
   for (const s of [-1, 1]) {
-    const p = [];
+    const p: Vector3Tuple[] = [];
     for (let i = 0; i <= 10; i++) {
       const z = 0.94 + i * 0.09;
       const x = s * (0.44 + 0.06 * (i / 10));
@@ -470,11 +496,15 @@ export function createRX7(THREE) {
       }),
     );
   // Procedural decals keep the deliverable independent of fonts, images or asset servers.
-  function decal(w, h, x, y, z, draw, rear = true) {
+  function decal(
+    w: number, h: number, x: number, y: number, z: number,
+    draw: (ctx: CanvasRenderingContext2D, width: number, height: number) => void,
+    rear = true,
+  ) {
     const canvas = document.createElement("canvas");
     canvas.width = 512;
     canvas.height = Math.max(96, Math.round((512 * h) / w));
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d")!;
     draw(ctx, canvas.width, canvas.height);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -650,9 +680,9 @@ export function createRX7(THREE) {
     }
   // Batch rigid pieces by material. This preserves suspension, steering and wheel
   // animation while reducing the tiny trim pieces to a handful of draw calls.
-  function batchRigidParts(parent, exclude = new Set()) {
-    const sets = new Map();
-    for (const child of parent.children) {
+  function batchRigidParts(parent: Group, exclude = new Set<Object3D>()) {
+    const sets = new Map<string, MaterialMesh[]>();
+    for (const child of parent.children as SceneObject[]) {
       if (
         !child.isMesh ||
         exclude.has(child) ||
@@ -662,7 +692,7 @@ export function createRX7(THREE) {
         continue;
       const key = child.material.uuid;
       if (!sets.has(key)) sets.set(key, []);
-      sets.get(key).push(child);
+      sets.get(key)!.push(child as MaterialMesh);
     }
     for (const parts of sets.values()) {
       if (parts.length < 2) continue;

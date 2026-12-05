@@ -8,7 +8,7 @@ Use **WASD** or the **arrow keys** to drive, **Space** for the handbrake, **C** 
 
 ## Develop
 
-Edit the HTML template, styles, and game modules in [src](src). The build inlines those files and the pinned Three.js runtime into the standalone `index.html` players open offline.
+Edit the TypeScript game modules, HTML template, and styles in [src](src). The build compiles the game and inlines it with the styles and pinned Three.js runtime into the standalone `index.html` players open offline.
 
 ```sh
 npm ci
@@ -16,4 +16,4 @@ npm run build
 npm run build:check
 ```
 
-Run `npm run build` after editing the source and include the regenerated `index.html` with your changes. `npm run build:check` verifies that the checked-in artifact matches the source.
+Run `npm run build` after editing the source and include the regenerated `index.html` with your changes. `npm run build:check` checks the TypeScript and verifies that the checked-in artifact matches the source.

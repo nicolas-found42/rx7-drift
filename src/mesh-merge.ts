@@ -1,10 +1,18 @@
+import type { Matrix4, Mesh, Object3D } from "three";
+import type { ThreeRuntime } from "./three.ts";
+
 const attributeSize = { position: 3, normal: 3, uv: 2 };
-export const localMatrix = (mesh) => {
+export const localMatrix = (mesh: Object3D) => {
   mesh.updateMatrix();
   return mesh.matrix;
 };
 
-export function mergeMeshGeometry(THREE, meshes, matrixOf, attributeNames) {
+export function mergeMeshGeometry(
+  THREE: ThreeRuntime,
+  meshes: readonly Mesh[],
+  matrixOf: (mesh: Mesh) => Matrix4,
+  attributeNames: readonly (keyof typeof attributeSize)[],
+) {
   const geometries = meshes.map((mesh) => {
     const original = mesh.geometry;
     const geometry = original.index

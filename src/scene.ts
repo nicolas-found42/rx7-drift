@@ -1,15 +1,23 @@
-import { mergeMeshGeometry } from "./mesh-merge.mjs";
-import { createRX7 } from "./rx7.mjs";
-import { createParkedCar } from "./parked-car.mjs";
-import { practiceCourse } from "./rules.mjs";
-import { createRenderPass } from "./render.mjs";
-import { createTireEffects } from "./tire-effects.mjs";
+import type { Material } from "three";
+import type { CollisionBox } from "./physics.ts";
+import type { MaterialMesh, SceneObject, ThreeRuntime } from "./three.ts";
+import { mergeMeshGeometry } from "./mesh-merge.ts";
+import { createRX7 } from "./rx7.ts";
+import { createParkedCar } from "./parked-car.ts";
+import { practiceCourse } from "./rules.ts";
+import { createRenderPass } from "./render.ts";
+import { createTireEffects } from "./tire-effects.ts";
+
+export interface GarageObstacle extends CollisionBox {
+  height: number;
+  type: string;
+}
 
 export const WIDTH = 76;
 export const LENGTH = 92;
 const TAU = Math.PI * 2;
 
-export function createGarageScene(THREE, view) {
+export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) {
   const W = WIDTH;
   const L = LENGTH;
   let seed = 16307;
@@ -17,7 +25,7 @@ export function createGarageScene(THREE, view) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
-  function canvas(w, h) {
+  function canvas(w: number, h: number) {
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
@@ -48,7 +56,7 @@ export function createGarageScene(THREE, view) {
   );
   const environment = new THREE.Group();
   scene.add(environment);
-  const obstacles = [];
+  const obstacles: GarageObstacle[] = [];
   const mats = {
     concrete: new THREE.MeshStandardMaterial({
       color: 0x747e81,
@@ -98,13 +106,13 @@ export function createGarageScene(THREE, view) {
   };
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   function box(
-    x,
-    y,
-    z,
-    sx,
-    sy,
-    sz,
-    material,
+    x: number,
+    y: number,
+    z: number,
+    sx: number,
+    sy: number,
+    sz: number,
+    material: Material,
     shadow = false,
     parent = environment,
   ) {
@@ -116,26 +124,26 @@ export function createGarageScene(THREE, view) {
     parent.add(m);
     return m;
   }
-  function obstacle(x, z, hx, hz, height = 6.8, type = "solid") {
+  function obstacle(x: number, z: number, hx: number, hz: number, height = 6.8, type = "solid") {
     const o = { x, z, hx, hz, height, type };
     obstacles.push(o);
     return o;
   }
-  function texture(c) {
+  function texture(c: HTMLCanvasElement) {
     let t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
     return t;
   }
   function textTexture(
-    title,
-    subtitle,
+    title: string,
+    subtitle: string,
     bg = "#17262c",
     fg = "#f2f0df",
     wide = 1024,
   ) {
     let c = canvas(wide, 256),
-      g = c.getContext("2d");
+      g = c.getContext("2d")!;
     g.fillStyle = bg;
     g.fillRect(0, 0, wide, 256);
     g.strokeStyle = "#ffffff2c";
@@ -150,7 +158,10 @@ export function createGarageScene(THREE, view) {
     g.fillText(subtitle, 49, 194);
     return texture(c);
   }
-  function sign(title, sub, x, y, z, w, h, ry = 0, bg, fg) {
+  function sign(
+    title: string, sub: string, x: number, y: number, z: number, w: number, h: number,
+    ry = 0, bg?: string, fg?: string,
+  ) {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({
@@ -167,7 +178,7 @@ export function createGarageScene(THREE, view) {
 
   // Painted, stained concrete: the parking paint is part of the floor, preventing z fighting.
   const floorCanvas = canvas(2048, 2048),
-    fg = floorCanvas.getContext("2d");
+    fg = floorCanvas.getContext("2d")!;
   const pixels = fg.createImageData(2048, 2048);
   for (let i = 0; i < pixels.data.length; i += 4) {
     let v = 76 + rnd() * 13;
@@ -177,9 +188,9 @@ export function createGarageScene(THREE, view) {
     pixels.data[i + 3] = 255;
   }
   fg.putImageData(pixels, 0, 0);
-  const fx = (x) => (x / W + 0.5) * 2048,
-    fz = (z) => (z / L + 0.5) * 2048;
-  function floorRect(x, z, w, l, color) {
+  const fx = (x: number) => (x / W + 0.5) * 2048,
+    fz = (z: number) => (z / L + 0.5) * 2048;
+  function floorRect(x: number, z: number, w: number, l: number, color: string) {
     fg.fillStyle = color;
     fg.fillRect(fx(x - w / 2), fz(z - l / 2), (w / W) * 2048, (l / L) * 2048);
   }
@@ -239,7 +250,7 @@ export function createGarageScene(THREE, view) {
       fg.restore();
     }
   }
-  function arrow(x, z, angle) {
+  function arrow(x: number, z: number, angle: number) {
     fg.save();
     fg.translate(fx(x), fz(z));
     fg.rotate(angle);
@@ -288,7 +299,7 @@ export function createGarageScene(THREE, view) {
   }
   const floorMap = texture(floorCanvas);
   const bumpC = canvas(256, 256),
-    bc = bumpC.getContext("2d"),
+    bc = bumpC.getContext("2d")!,
     bi = bc.createImageData(256, 256);
   for (let i = 0; i < bi.data.length; i += 4) {
     let v = 90 + rnd() * 70;
@@ -389,7 +400,7 @@ export function createGarageScene(THREE, view) {
 
   // Pillars and protectors, with painted hazard bands and large wayfinding numbers.
   const hc = canvas(128, 256),
-    hg = hc.getContext("2d");
+    hg = hc.getContext("2d")!;
   hg.fillStyle = "#c9a84a";
   hg.fillRect(0, 0, 128, 256);
   hg.fillStyle = "#222d2e";
@@ -406,7 +417,7 @@ export function createGarageScene(THREE, view) {
     roughness: 0.72,
   });
   let columnNo = 0;
-  function column(x, z) {
+  function column(x: number, z: number) {
     box(x, 3.35, z, 1.35, 6.7, 1.35, mats.concrete, true);
     box(x, 0.65, z, 1.43, 1.3, 1.43, hazard);
     box(x, 1.48, z, 1.39, 0.24, 1.39, mats.red);
@@ -546,7 +557,7 @@ export function createGarageScene(THREE, view) {
   // A garage-shaped reflection environment puts fluorescent strips across the curved paint.
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(0x4f5c66);
-  const epanel = (x, y, z, sx, sy, sz, col) => {
+  const epanel = (x: number, y: number, z: number, sx: number, sy: number, sz: number, col: number) => {
     let m = new THREE.Mesh(
       boxGeo,
       new THREE.MeshBasicMaterial({ color: col, toneMapped: false }),
@@ -568,7 +579,7 @@ export function createGarageScene(THREE, view) {
   pmrem.dispose();
 
   // Small peripheral props and parked vehicles keep the driving lanes clear.
-  function cone(x, z) {
+  function cone(x: number, z: number) {
     let b = box(x, 0.04, z, 0.55, 0.08, 0.55, mats.black, true);
     let g = new THREE.ConeGeometry(0.2, 0.65, 12);
     let cone = new THREE.Mesh(g, mats.red);
@@ -582,7 +593,7 @@ export function createGarageScene(THREE, view) {
     environment.add(band);
   }
   for (const x of [-6.2, 6.2]) for (const z of [-15.6, 15.6]) cone(x, z);
-  function parked(x, z, color, heading) {
+  function parked(x: number, z: number, color: number, heading: number) {
     const group = createParkedCar(THREE, color);
     group.position.set(x, 0, z);
     group.rotation.y = heading;
@@ -618,8 +629,13 @@ export function createGarageScene(THREE, view) {
   // Combine static pieces by material to keep both views inexpensive on small GPUs.
   function batchEnvironment() {
     environment.updateMatrixWorld(true);
-    const buckets = new Map();
-    environment.traverse((m) => {
+    const buckets = new Map<string, {
+      material: Material;
+      cast: boolean;
+      receive: boolean;
+      parts: MaterialMesh[];
+    }>();
+    environment.traverse((m: SceneObject) => {
       if (!m.isMesh || m === floor || Array.isArray(m.material)) return;
       const key = m.material.uuid + ":" + m.castShadow + ":" + m.receiveShadow;
       if (!buckets.has(key))
@@ -629,7 +645,7 @@ export function createGarageScene(THREE, view) {
           receive: m.receiveShadow,
           parts: [],
         });
-      buckets.get(key).parts.push(m);
+      buckets.get(key)!.parts.push(m as MaterialMesh);
     });
     environment.clear();
     environment.add(floor);
@@ -649,7 +665,7 @@ export function createGarageScene(THREE, view) {
 
   function createPracticePaint() {
     const guide = canvas(1024, 1024),
-      pen = guide.getContext("2d");
+      pen = guide.getContext("2d")!;
     pen.setTransform(1024 / W, 0, 0, 1024 / L, 512, 512);
     const { entry, slide, exit } = practiceCourse;
     pen.fillStyle = "#e4ae4b2d";
@@ -672,7 +688,7 @@ export function createGarageScene(THREE, view) {
     for (const [gate, text, color] of [
       [entry, "TURN IN", "#ffe1a4"],
       [exit, "GRIP EXIT", "#d7f796"],
-    ]) {
+    ] as const) {
       pen.fillStyle = color;
       pen.fillRect(gate.minX, gate.z - 0.09, gate.maxX - gate.minX, 0.18);
       pen.save();
@@ -703,7 +719,7 @@ export function createGarageScene(THREE, view) {
   scene.add(car.group);
   // A soft contact shadow anchors the car independently of the moving shadow map.
   const shadowC = canvas(128, 256),
-    sg = shadowC.getContext("2d");
+    sg = shadowC.getContext("2d")!;
   sg.translate(64, 128);
   sg.scale(64, 128);
   let sgGrad = sg.createRadialGradient(0, 0, 0.05, 0, 0, 1);
@@ -727,7 +743,7 @@ export function createGarageScene(THREE, view) {
   scene.add(contact);
   // Headlamp pools are smooth and steady; they carry forward as the car turns.
   const poolC = canvas(128, 256),
-    pg = poolC.getContext("2d");
+    pg = poolC.getContext("2d")!;
   pg.translate(64, 128);
   pg.scale(64, 128);
   const pgr = pg.createRadialGradient(0, 0, 0.02, 0, 0, 1);

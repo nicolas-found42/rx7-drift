@@ -1,6 +1,16 @@
+import type { Object3D, PerspectiveCamera, Scene, WebGLRenderer } from "three";
+import type { ThreeRuntime } from "./three.ts";
+
 const MAIN_VIEW = 1;
 
-export function createRenderPass(THREE, renderer, scene, camera, W, L) {
+export function createRenderPass(
+  THREE: ThreeRuntime,
+  renderer: WebGLRenderer,
+  scene: Scene,
+  camera: PerspectiveCamera,
+  W: number,
+  L: number,
+) {
   // Subtle true planar reflection, composited over the textured concrete.
   const reflectionTarget = new THREE.WebGLRenderTarget(640, 400, {
     type:
@@ -52,7 +62,7 @@ export function createRenderPass(THREE, renderer, scene, camera, W, L) {
   camera.layers.enable(MAIN_VIEW);
   mirror.layers.set(MAIN_VIEW);
 
-  function hideInReflection(...meshes) {
+  function hideInReflection(...meshes: Object3D[]) {
     for (const mesh of meshes) mesh.layers.set(MAIN_VIEW);
   }
   function render() {
@@ -86,7 +96,7 @@ export function createRenderPass(THREE, renderer, scene, camera, W, L) {
     renderer.render(scene, camera);
   }
 
-  function resize(width, height) {
+  function resize(width: number, height: number) {
     const rw = Math.min(768, Math.max(240, Math.floor(width * 0.48)));
     const rh = Math.min(480, Math.max(200, Math.floor(height * 0.48)));
     reflectionTarget.setSize(rw, rh);

@@ -1,17 +1,53 @@
+import type { DriftPhysics, DrivingInput } from "./physics.ts";
+
+type AudioCarState = Pick<DriftPhysics, "speed" | "skid" | "rpm" | "gear" | "collisionImpulse">;
+
+interface AudioGraph {
+  context: AudioContext;
+  master: GainNode;
+  engineGain: GainNode;
+  engineLow: BiquadFilterNode;
+  exhaust: OscillatorNode;
+  bodyTone: OscillatorNode;
+  harmonic: OscillatorNode;
+  burbleDepth: GainNode;
+  burble: OscillatorNode;
+  raspGain: GainNode;
+  raspFilter: BiquadFilterNode;
+  whineGain: GainNode;
+  whine: OscillatorNode;
+  tireGain: GainNode;
+  tireFilter: BiquadFilterNode;
+  squealGain: GainNode;
+  squealA: OscillatorNode;
+  squealB: OscillatorNode;
+  rollGain: GainNode;
+  hitGain: GainNode;
+  thudGain: GainNode;
+  thud: OscillatorNode;
+}
+
+declare global {
+  interface Window {
+    webkitAudioContext?: typeof AudioContext;
+  }
+}
+
 /* Midnight Garage — procedural rotary engine, tire scrub, and concrete reflections.
  All sound is generated locally. start() must be called from a user gesture. */
 
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const finite = (v, fallback = 0) => (Number.isFinite(v) ? v : fallback);
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const finite = (v: number, fallback = 0) => (Number.isFinite(v) ? v : fallback);
 
-function buildGraph(ctx) {
-  const graph = { context: ctx };
-  const gain = (value) => {
+function buildGraph(ctx: AudioContext) {
+  // Populate the graph in connection order before exposing it to GarageAudio.
+  const graph = { context: ctx } as AudioGraph;
+  const gain = (value: number) => {
     const g = ctx.createGain();
     g.gain.value = value;
     return g;
   };
-  const filter = (type, frequency, q) => {
+  const filter = (type: BiquadFilterType, frequency: number, q?: number) => {
     const f = ctx.createBiquadFilter();
     f.type = type;
     f.frequency.value = frequency;
@@ -48,14 +84,14 @@ function buildGraph(ctx) {
     smooth = 0.82 * smooth + 0.18 * white;
     data[i] = white * 0.65 + smooth * 0.6;
   }
-  const noise = (dest) => {
+  const noise = (dest: AudioNode) => {
     const source = ctx.createBufferSource();
     source.buffer = noiseBuffer;
     source.loop = true;
     source.connect(dest);
     source.start();
   };
-  const osc = (type, frequency, dest, wave) => {
+  const osc = (type: OscillatorType, frequency: number, dest: AudioNode, wave?: PeriodicWave) => {
     const source = ctx.createOscillator();
     if (wave) source.setPeriodicWave(wave);
     else source.type = type;
@@ -160,6 +196,15 @@ function buildGraph(ctx) {
 }
 
 export class GarageAudio {
+  declare graph: AudioGraph | null;
+  declare muted: boolean;
+  declare paused: boolean;
+  declare elapsed: number;
+  declare lastImpact: number;
+  declare lastImpactTime: number;
+  declare lastGear: number;
+  declare shiftDip: number;
+  declare rpm: number;
   constructor() {
     this.graph = null;
     this.muted = false;
@@ -190,7 +235,7 @@ export class GarageAudio {
       this.applyMaster();
       return context.state === "running";
     } catch (error) {
-      console.warn("Garage audio could not start:", error.message);
+      console.warn("Garage audio could not start:", (error as Error).message);
       return false;
     }
   }
@@ -208,24 +253,24 @@ export class GarageAudio {
     );
   }
 
-  setMuted(muted) {
+  setMuted(muted: boolean) {
     this.muted = muted;
     this.applyMaster();
   }
 
-  setPaused(paused) {
+  setPaused(paused: boolean) {
     if (this.paused === paused) return;
     this.paused = paused;
     this.applyMaster();
   }
 
-  update(dt, state, input) {
+  update(dt: number, state: AudioCarState, input: Pick<DrivingInput, "throttle">) {
     dt = clamp(dt, 0, 0.1);
     this.elapsed += dt;
     const graph = this.graph;
     if (this.paused || !graph || graph.context.state !== "running") return;
     const now = graph.context.currentTime;
-    const set = (param, target, smoothing = 0.045) =>
+    const set = (param: AudioParam, target: number, smoothing = 0.045) =>
       param.setTargetAtTime(target, now, smoothing);
     const throttle = clamp(finite(input.throttle), 0, 1);
     const speed = clamp(Math.abs(finite(state.speed)), 0, 60);

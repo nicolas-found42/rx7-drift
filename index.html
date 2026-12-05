@@ -1922,7 +1922,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     </script>
     <script>
 (() => {
-  // src/audio.mjs
+  // src/audio.ts
   var clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   var finite = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
   function buildGraph(ctx) {
@@ -2186,7 +2186,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
   };
 
-  // src/physics.mjs
+  // src/physics.ts
   var clamp2 = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   var approach = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
   var mass = 1240;
@@ -2472,7 +2472,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
   };
 
-  // src/rules.mjs
+  // src/rules.ts
   var LINK_SECONDS = 1.4;
   var SETTLE_SECONDS = 0.24;
   var practiceCourse = {
@@ -2590,7 +2590,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
   };
 
-  // src/mesh-merge.mjs
+  // src/mesh-merge.ts
   var attributeSize = { position: 3, normal: 3, uv: 2 };
   var localMatrix = (mesh) => {
     mesh.updateMatrix();
@@ -2625,7 +2625,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return merged;
   }
 
-  // src/rx7.mjs
+  // src/rx7.ts
   function createRX7(THREE2) {
     "use strict";
     const group = new THREE2.Group();
@@ -3267,7 +3267,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return { group, body, wheels, frontWheels, tailLights, headLights };
   }
 
-  // src/parked-car.mjs
+  // src/parked-car.ts
   function createParkedCar(THREE2, color = 2438718) {
     const group = new THREE2.Group();
     group.name = "Parked Japanese sedan";
@@ -3520,7 +3520,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return group;
   }
 
-  // src/render.mjs
+  // src/render.ts
   var MAIN_VIEW = 1;
   function createRenderPass(THREE2, renderer, scene, camera, W, L) {
     const reflectionTarget = new THREE2.WebGLRenderTarget(640, 400, {
@@ -3605,7 +3605,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return { hideInReflection, render, resize };
   }
 
-  // src/tire-effects.mjs
+  // src/tire-effects.ts
   var clamp3 = (x, a, b) => Math.max(a, Math.min(b, x));
   function createTireEffects(THREE2, scene, initialSeed) {
     const maxSkids = 1800, skidPositions = new Float32Array(maxSkids * 18), skidGeo = new THREE2.BufferGeometry();
@@ -3771,7 +3771,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return { objects: [skidMesh, smoke], reset, resize, step, flush };
   }
 
-  // src/scene.mjs
+  // src/scene.ts
   var WIDTH = 76;
   var LENGTH = 92;
   var TAU = Math.PI * 2;
@@ -4484,7 +4484,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     };
   }
 
-  // src/game.mjs
+  // src/game.ts
   var THREE = globalThis.THREE;
   var FIXED_STEP = 1 / 120;
   var spawn = { x: -15, z: -27, heading: 0 };

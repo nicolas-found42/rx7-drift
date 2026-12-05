@@ -1,27 +1,75 @@
-import { GarageAudio } from "./audio.mjs";
-import { DriftPhysics } from "./physics.mjs";
+import type { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
+import type { DrivingInput } from "./physics.ts";
+import type { LessonStage } from "./rules.ts";
+import type { GarageObstacle } from "./scene.ts";
+import type { ThreeRuntime } from "./three.ts";
+import { GarageAudio } from "./audio.ts";
+import { DriftPhysics } from "./physics.ts";
 import {
   CornerLesson,
   DriftChain,
   LINK_SECONDS,
   practiceCourse,
-} from "./rules.mjs";
-import { createGarageScene, WIDTH, LENGTH } from "./scene.mjs";
+} from "./rules.ts";
+import { createGarageScene, WIDTH, LENGTH } from "./scene.ts";
 
-const THREE = globalThis.THREE;
+type Mode = "free" | "practice";
+type BankedChain = { points: number; until: number };
+type CameraDrag = { id: number; x: number; yaw: number };
+type LookControls = Omit<HTMLElement, "hidePopover"> & {
+  hidePopover?: HTMLElement["hidePopover"];
+};
+
+interface GarageInspection {
+  readonly ready: boolean;
+  readonly physics: DriftPhysics;
+  readonly scene: Scene;
+  readonly camera: PerspectiveCamera;
+  readonly renderer: WebGLRenderer;
+  readonly obstacles: GarageObstacle[];
+  readonly sound: GarageAudio;
+  readonly state: {
+    running: boolean;
+    paused: boolean;
+    muted: boolean;
+    cameraMode: number;
+    orbitYaw: number;
+    mode: Mode;
+    lesson: LessonStage;
+    sessionScore: number;
+    best: number;
+    chain: number;
+    scoring: boolean;
+    recovering: boolean;
+    elapsed: number;
+    frames: number;
+    simSteps: number;
+    input: DrivingInput;
+    physics: ReturnType<DriftPhysics["snapshot"]>;
+    averageFrame: number;
+  };
+}
+
+declare global {
+  interface Window {
+    __garage?: GarageInspection;
+  }
+}
+
+const THREE = (globalThis as typeof globalThis & { THREE: ThreeRuntime }).THREE;
 const FIXED_STEP = 1 / 120;
 const spawn = { x: -15, z: -27, heading: 0 };
 
-const $ = (id) => document.getElementById(id),
-  clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const view = $("view"),
+const $ = (id: string) => document.getElementById(id)!,
+  clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+const view = $("view") as HTMLCanvasElement,
   modal = $("modal"),
   welcome = $("welcome"),
-  restartDialog = $("restartDialog"),
-  lookControls = $("lookControls");
-const background = [document.querySelector(".tools"), $("touch"), view];
+  restartDialog = $("restartDialog") as HTMLDialogElement,
+  lookControls = $("lookControls") as LookControls;
+const background = [document.querySelector<HTMLElement>(".tools")!, $("touch"), view];
 let garageFailed = false;
-function fail(title, message) {
+function fail(title: string, message: string) {
   garageFailed = true;
   restartDialog.close();
   lookControls.hidePopover?.();
@@ -56,17 +104,18 @@ try {
       score: 0,
       elapsed: 0,
       wheelAngle: 0,
-      bank: null,
+      bank: null as BankedChain | null,
     };
   }
-  const runs = { free: createRun() };
+  type Run = ReturnType<typeof createRun>;
+  const runs: { free: Run; practice?: Run } = { free: createRun() };
   let run = runs.free;
-  const neutral = { throttle: 0, brake: 0, steer: 0, handbrake: false };
-  const keys = new Set(),
-    touch = new Map(),
-    pedalKeys = new Map(),
-    pedalToggles = new Set();
-  const pedals = [...document.querySelectorAll("[data-control]")];
+  const neutral: DrivingInput = { throttle: 0, brake: 0, steer: 0, handbrake: false };
+  const keys = new Set<string>(),
+    touch = new Map<number, HTMLElement>(),
+    pedalKeys = new Map<string, HTMLElement>(),
+    pedalToggles = new Set<HTMLElement>();
+  const pedals = [...document.querySelectorAll<HTMLElement>("[data-control]")];
   const driveKeys = new Set([
     "KeyW",
     "ArrowUp",
@@ -86,12 +135,12 @@ try {
     muted = false,
     audioRequest = 0,
     cameraMode = 0,
-    mode = "free";
+    mode: Mode = "free";
   let best = 0,
     toastUntil = 0;
   let currentInput = neutral,
-    focusBeforePause = null;
-  let orbit = null,
+    focusBeforePause: HTMLElement | SVGElement | null = null;
+  let orbit: CameraDrag | null = null,
     orbitSelected = false,
     orbitYaw = 0;
   let camHeading = spawn.heading;
@@ -113,7 +162,7 @@ try {
     currentInput = neutral;
     for (const button of pedals) updatePedal(button);
   }
-  function toast(text, seconds = 2) {
+  function toast(text: string, seconds = 2) {
     $("toast").textContent = text;
     toastUntil = performance.now() + seconds * 1000;
     $("toast").style.opacity = "1";
@@ -123,7 +172,7 @@ try {
     const unavailable = !!$("audioStatus").textContent;
     $("mute").toggleAttribute("data-unavailable", unavailable);
     $("soundIcon")
-      .querySelector(".waves")
+      .querySelector(".waves")!
       .setAttribute(
         "d",
         muted || unavailable
@@ -163,11 +212,11 @@ try {
     modal.classList.toggle("hidden", !paused);
     for (const area of background) area.inert = paused || !running;
     const canOrbit = running && !paused && cameraMode !== 2;
-    $("look").disabled = cameraMode === 2;
+    ($("look") as HTMLButtonElement).disabled = cameraMode === 2;
     if (!canOrbit) lookControls.hidePopover?.();
     view.classList.toggle("orbit-ready", canOrbit);
   }
-  function switchRun(next) {
+  function switchRun(next: Mode) {
     for (const object of run.effects.objects) object.visible = false;
     run = runs[next] ??= createRun();
     run.effects.resize(innerHeight);
@@ -186,7 +235,7 @@ try {
     $("switchMode").textContent = practice ? "FREE SESSION" : "PRACTICE CORNER";
     paintLesson();
   }
-  function begin(next = "free") {
+  function begin(next: Mode = "free") {
     if (garageFailed || (running && !paused && mode === next)) return;
     const opening = !running;
     if (mode !== next) switchRun(next);
@@ -207,9 +256,9 @@ try {
       );
     }
   }
-  function pause(show) {
+  function pause(show: boolean) {
     if (garageFailed || paused === show) return;
-    if (show) focusBeforePause = document.activeElement;
+    if (show) focusBeforePause = document.activeElement as HTMLElement | SVGElement | null;
     paused = show;
     clearInput();
     endOrbit(true);
@@ -302,16 +351,16 @@ try {
   view.tabIndex = -1;
   viewState();
   if (matchMedia("(pointer: coarse)").matches) {
-    const touchHelp = document.querySelector(".touch-help");
-    document.querySelector(".keyboard-controls").before(touchHelp);
+    const touchHelp = document.querySelector(".touch-help")!;
+    document.querySelector(".keyboard-controls")!.before(touchHelp);
   }
 
   addEventListener("keydown", (event) => {
     if (garageFailed || restartDialog.open) return;
     const code = event.code;
     if (code === "Tab" && paused) {
-      const stops = [...modal.querySelectorAll("button, summary")];
-      const index = stops.indexOf(document.activeElement);
+      const stops = [...modal.querySelectorAll<HTMLElement>("button, summary")];
+      const index = stops.indexOf(document.activeElement as HTMLElement);
       if (
         index < 0 ||
         (event.shiftKey ? index === 0 : index === stops.length - 1)
@@ -327,7 +376,7 @@ try {
       if (!event.repeat) pause(!paused);
       return;
     }
-    const button = event.target.closest?.(
+    const button = (event.target as Element).closest?.<HTMLElement>(
       "button, a[href], input, select, textarea",
     );
     if (
@@ -361,16 +410,16 @@ try {
   addEventListener("keyup", (event) => {
     keys.delete(event.code);
     const pedal = pedalKeys.get(event.code);
-    if (pedalKeys.delete(event.code)) updatePedal(pedal);
+    if (pedalKeys.delete(event.code)) updatePedal(pedal!);
   });
-  function pedalHeld(button) {
+  function pedalHeld(button: HTMLElement) {
     return (
       pedalToggles.has(button) ||
       [...pedalKeys.values()].includes(button) ||
       [...touch.values()].includes(button)
     );
   }
-  function updatePedal(button) {
+  function updatePedal(button: HTMLElement) {
     button.classList.toggle("held", pedalHeld(button));
     button.setAttribute("aria-pressed", String(pedalToggles.has(button)));
   }
@@ -383,11 +432,11 @@ try {
       touch.set(event.pointerId, button);
       updatePedal(button);
     });
-    const release = (event) => {
+    const release = (event: PointerEvent) => {
       touch.delete(event.pointerId);
       updatePedal(button);
     };
-    for (const action of ["pointerup", "pointercancel", "lostpointercapture"])
+    for (const action of ["pointerup", "pointercancel", "lostpointercapture"] as const)
       button.addEventListener(action, release);
     button.addEventListener("blur", () => {
       for (const [code, pedal] of pedalKeys)
@@ -415,7 +464,7 @@ try {
         (button) => button.dataset.control,
       ),
     );
-    const action = (name, ...codes) =>
+    const action = (name: string, ...codes: string[]) =>
       Number(held.has(name) || codes.some((code) => keys.has(code)));
     return {
       throttle: action("throttle", "KeyW", "ArrowUp"),
@@ -439,10 +488,10 @@ try {
       if (reducedMotion.matches) cameraSnap = true;
     }
   }
-  for (const button of lookControls.querySelectorAll("[data-look]")) {
+  for (const button of lookControls.querySelectorAll<HTMLElement>("[data-look]")) {
     button.addEventListener("click", () => {
       if (!running || paused || cameraMode === 2) return;
-      const direction = { left: 1, center: 0, right: -1 }[button.dataset.look];
+      const direction = { left: 1, center: 0, right: -1 }[button.dataset.look as "left" | "center" | "right"];
       orbitYaw = direction
         ? clamp(orbitYaw + (direction * Math.PI) / 4, -Math.PI, Math.PI)
         : 0;
@@ -472,13 +521,13 @@ try {
         Math.PI,
       );
   });
-  for (const action of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  for (const action of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
     view.addEventListener(action, (event) => {
       if (orbit?.id === event.pointerId) endOrbit();
     });
   }
 
-  const lessonCopy = {
+  const lessonCopy: Record<LessonStage, string> = {
     entry: "Approach the turn-in line at about 30 km/h.",
     slide: "Turn right into the marked zone and tap the handbrake.",
     exit: "Countersteer and roll through Grip Exit.",
@@ -513,7 +562,7 @@ try {
       : "×" + multiplier.toFixed(1);
     $("chainBar").style.width = Math.max(0, (grace / LINK_SECONDS) * 100) + "%";
   }
-  function stepSession(controls, now) {
+  function stepSession(controls: DrivingInput, now: number) {
     const { physics, chain, lesson, effects } = run;
     const dt = FIXED_STEP;
     physics.update(dt, controls, obstacles);
@@ -559,7 +608,7 @@ try {
     wheelAngle = 0;
   const desired = new THREE.Vector3(),
     target = new THREE.Vector3();
-  function cameraCollision(from, to) {
+  function cameraCollision(from: Vector3, to: Vector3) {
     let length = 1;
     for (const o of obstacles) {
       if (o.height < 1.8) continue;
@@ -567,7 +616,7 @@ try {
         dz = to.z - from.z;
       let tmin = 0,
         tmax = 1;
-      for (const axis of ["x", "z"]) {
+      for (const axis of ["x", "z"] as const) {
         const d = axis === "x" ? dx : dz,
           f = from[axis],
           min = o[axis] - (axis === "x" ? o.hx : o.hz) - 0.4,
@@ -592,7 +641,7 @@ try {
     to.x = clamp(to.x, -36.9, 36.9);
     to.z = clamp(to.z, -44.9, 44.9);
   }
-  function updateVisuals(dt) {
+  function updateVisuals(dt: number) {
     const { physics, wheelAngle } = run;
     car.group.position.set(physics.x, 0, physics.z);
     car.group.rotation.y = physics.heading;
@@ -661,7 +710,7 @@ try {
     sun.position.set(snapX - 14, 24, snapZ - 10);
     sun.target.position.set(snapX, 0, snapZ);
   }
-  const mg = $("map").getContext("2d");
+  const mg = ($("map") as HTMLCanvasElement).getContext("2d")!;
   function drawMap() {
     const { physics } = run;
     mg.clearRect(0, 0, 260, 266);
@@ -724,7 +773,7 @@ try {
     mg.restore();
   }
   let hudClock = 0;
-  function hud(dt, now) {
+  function hud(dt: number, now: number) {
     if (toastUntil && now >= toastUntil) clearToast();
     hudClock += dt;
     if (!hudDirty && (paused || !running || hudClock < 0.05)) return;
@@ -758,7 +807,9 @@ try {
           ? "SLIDE"
           : "GRIP";
     $("gripLabel").style.color = physics.skid > 0.22 ? "#d7f796" : "#9eafb5";
-    $("rpmValue").textContent = Math.round(physics.rpm);
+    // The DOM textContent setter converts a numeric value to text.
+    ($("rpmValue") as { textContent: string | number | null }).textContent =
+      Math.round(physics.rpm);
     $("tachTrack").style.setProperty(
       "--rpm-fill",
       `${clamp(physics.rpm / 8500, 0, 1) * 100}%`,
@@ -771,8 +822,8 @@ try {
     accumulator = 0,
     frames = 0,
     simSteps = 0,
-    frameTimes = [];
-  function animate(now) {
+    frameTimes: number[] = [];
+  function animate(now: number) {
     if (garageFailed) return;
     requestAnimationFrame(animate);
     const rawDt = Math.max(0, (now - lastTime) / 1000),

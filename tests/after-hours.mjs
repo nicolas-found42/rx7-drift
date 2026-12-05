@@ -4,8 +4,8 @@ import {tmpdir} from 'node:os';
 import {dirname, isAbsolute, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import vm from 'node:vm';
-import { DriftPhysics } from '../src/physics.mjs';
-import { CornerLesson, DriftChain } from '../src/rules.mjs';
+import { DriftPhysics } from '../src/physics.ts';
+import { CornerLesson, DriftChain } from '../src/rules.ts';
 import { installReplayClock } from './replay.mjs';
 
 const target = fileURLToPath(new URL('../index.html', import.meta.url));

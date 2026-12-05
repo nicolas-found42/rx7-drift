@@ -47,7 +47,7 @@ The follow-up review used the examples in `research/typesafe-pages` at commit `7
 
 ## Reproduce
 
-Run from the repository root with Node.js and npm. Run `npm ci` and `npm run build:check` to verify the standalone file before testing. Install Playwright and Chromium in a scratch directory. If Chromium is already available locally, set `CHROME_PATH` to its executable and skip the browser install command.
+Run from the repository root with npm and Node.js 22.18+ (22.x) or 24+. The test harness imports the TypeScript rules and physics modules directly. Run `npm ci` and `npm run build:check` to verify the standalone file before testing. Install Playwright and Chromium in a scratch directory. If Chromium is already available locally, set `CHROME_PATH` to its executable and skip the browser install command.
 
 ```sh
 review_dir=$(mktemp -d)

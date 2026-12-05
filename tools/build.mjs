@@ -11,7 +11,7 @@ const [template, baseCSS, responsiveCSS, vendor, bundle] = await Promise.all([
   read("vendor/three-0.160.1.min.js"),
   build({
     absWorkingDir: fileURLToPath(root),
-    entryPoints: ["src/game.mjs"],
+    entryPoints: ["src/game.ts"],
     bundle: true,
     write: false,
     format: "iife",

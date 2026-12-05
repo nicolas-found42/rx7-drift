@@ -1,7 +1,9 @@
-import { localMatrix, mergeMeshGeometry } from "./mesh-merge.mjs";
+import type { BufferGeometry, Material, Vector3Tuple } from "three";
+import type { MaterialMesh, ThreeRuntime } from "./three.ts";
+import { localMatrix, mergeMeshGeometry } from "./mesh-merge.ts";
 
 /* A compact procedural Japanese sedan, with batched static geometry. */
-export function createParkedCar(THREE, color = 0x25363e) {
+export function createParkedCar(THREE: ThreeRuntime, color = 0x25363e) {
   const group = new THREE.Group();
   group.name = "Parked Japanese sedan";
   const paint = new THREE.MeshStandardMaterial({
@@ -43,19 +45,19 @@ export function createParkedCar(THREE, color = 0x25363e) {
     color: 0xbac4ba,
     roughness: 0.7,
   });
-  function add(geometry, material) {
+  function add(geometry: BufferGeometry, material: Material) {
     const m = new THREE.Mesh(geometry, material);
     m.castShadow = true;
     m.receiveShadow = true;
     group.add(m);
     return m;
   }
-  function box(w, h, d, x, y, z, mat) {
+  function box(w: number, h: number, d: number, x: number, y: number, z: number, mat: Material) {
     const m = add(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
     return m;
   }
-  function poly(points, mat) {
+  function poly(points: Vector3Tuple[], mat: Material) {
     const p = points.flat(),
       i = [];
     for (let n = 1; n < points.length - 1; n++) i.push(0, n, n + 1);
@@ -65,7 +67,7 @@ export function createParkedCar(THREE, color = 0x25363e) {
     g.computeVertexNormals();
     return add(g, mat);
   }
-  function line(a, b, r, mat) {
+  function line(a: Vector3Tuple, b: Vector3Tuple, r: number, mat: Material) {
     const va = new THREE.Vector3(...a),
       vb = new THREE.Vector3(...b),
       v = vb.clone().sub(va);
@@ -85,7 +87,7 @@ export function createParkedCar(THREE, color = 0x25363e) {
     [1.85, 0.854, 0.705],
     [2.2, 0.69, 0.535],
   ];
-  function sample(z, col) {
+  function sample(z: number, col: 1 | 2) {
     for (let i = 1; i < section.length; i++)
       if (z <= section[i][0]) {
         const t = (z - section[i - 1][0]) / (section[i][0] - section[i - 1][0]);
@@ -95,7 +97,7 @@ export function createParkedCar(THREE, color = 0x25363e) {
           Math.max(0, t),
         );
       }
-    return section.at(-1)[col];
+    return section.at(-1)![col];
   }
   const p = [],
     idx = [],
@@ -161,7 +163,9 @@ export function createParkedCar(THREE, color = 0x25363e) {
     box(0.4, 0.008, 0.018, s * 0.55, 0.695, -2.19, metal);
   }
   // Roof, front windshield, and rear windshield each slope into the beltline.
-  function curvedPane(z0, z1, y0, y1, w0, w1, mat) {
+  function curvedPane(
+    z0: number, z1: number, y0: number, y1: number, w0: number, w1: number, mat: Material,
+  ) {
     const p = [],
       idx = [],
       nx = 10,
@@ -193,10 +197,10 @@ export function createParkedCar(THREE, color = 0x25363e) {
   curvedPane(0.32, 1.055, 1.418, 0.845, 0.635, 0.784, glass);
   curvedPane(-1.39, -0.65, 0.857, 1.415, 0.775, 0.635, glass);
   for (const s of [-1, 1]) {
-    const a = [s * 0.784, 0.78, 1.055],
-      b = [s * 0.635, 1.355, 0.32],
-      c = [s * 0.635, 1.35, -0.65],
-      d = [s * 0.775, 0.792, -1.39];
+    const a: Vector3Tuple = [s * 0.784, 0.78, 1.055],
+      b: Vector3Tuple = [s * 0.635, 1.355, 0.32],
+      c: Vector3Tuple = [s * 0.635, 1.35, -0.65],
+      d: Vector3Tuple = [s * 0.775, 0.792, -1.39];
     poly([a, b, [s * 0.635, 1.353, -0.13], [s * 0.809, 0.793, -0.12]], glass);
     poly([[s * 0.809, 0.793, -0.17], [s * 0.635, 1.353, -0.19], c, d], glass);
     line(a, b, 0.026, paint);
@@ -251,11 +255,12 @@ export function createParkedCar(THREE, color = 0x25363e) {
       }
     }
   // One mesh per material, so the distant cars cost eight draw calls apiece.
-  const sets = new Map();
-  for (const child of group.children) {
+  const sets = new Map<string, MaterialMesh[]>();
+  // Every child was added by add(), which creates a single-material mesh.
+  for (const child of group.children as MaterialMesh[]) {
     const key = child.material.uuid;
     if (!sets.has(key)) sets.set(key, []);
-    sets.get(key).push(child);
+    sets.get(key)!.push(child);
   }
   for (const parts of sets.values()) {
     if (parts.length < 2) continue;

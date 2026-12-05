@@ -1,3 +1,14 @@
+import type { DriftPhysics, GroundPoint } from "./physics.ts";
+
+type ScoringState = Pick<
+  DriftPhysics,
+  "speed" | "forwardSpeed" | "slipAngle" | "yawRate" | "skid" | "contacted"
+>;
+type LessonCar = GroundPoint & Pick<DriftPhysics, "forwardSpeed" | "contacted">;
+type CrossingGate = { z: number; minX: number; maxX: number };
+type InvalidDrift = "contact" | "uncontrolled";
+type ChainEvent = "" | InvalidDrift | `${InvalidDrift}-lost` | "banked" | "too-short" | "unsettled";
+
 export const LINK_SECONDS = 1.4;
 const SETTLE_SECONDS = 0.24;
 export const practiceCourse = {
@@ -6,7 +17,29 @@ export const practiceCourse = {
   exit: { z: -7.5, minX: -27, maxX: -17 },
 };
 
+export type LessonStage =
+  | "entry"
+  | "slide"
+  | "exit"
+  | "complete"
+  | "missed-entry"
+  | "missed-slide"
+  | "missed-exit"
+  | "contact";
+
 export class DriftChain {
+  declare points: number;
+  declare duration: number;
+  declare grace: number;
+  declare settled: number;
+  declare multiplier: number;
+  declare recovery: number;
+  declare banked: number;
+  declare recovering: boolean;
+  declare scoring: boolean;
+  declare controlled: boolean;
+  declare event: ChainEvent;
+
   constructor() {
     this.reset();
   }
@@ -26,7 +59,7 @@ export class DriftChain {
     this.settled = 0;
     this.multiplier = 1;
   }
-  step(dt, car, handbrake) {
+  step(dt: number, car: ScoringState, handbrake: boolean) {
     this.event = "";
     this.banked = 0;
     this.scoring = false;
@@ -44,7 +77,7 @@ export class DriftChain {
         : "";
     if (invalid) {
       if (!this.recovering || this.points > 0) {
-        this.event = this.points > 0 ? invalid + "-lost" : invalid;
+        this.event = this.points > 0 ? (invalid + "-lost") as `${typeof invalid}-lost` : invalid;
       }
       this.recovering = true;
       this.recovery = 0;
@@ -85,6 +118,12 @@ export class DriftChain {
 }
 
 export class CornerLesson {
+  declare clipped: boolean;
+  declare exited: boolean;
+  declare banked: boolean;
+  declare stage: LessonStage;
+  declare previous: GroundPoint | null;
+
   constructor() {
     this.reset();
   }
@@ -95,7 +134,7 @@ export class CornerLesson {
     this.exited = false;
     this.banked = false;
   }
-  step(car, chain) {
+  step(car: LessonCar, chain: DriftChain) {
     const last = this.previous;
     this.previous = { x: car.x, z: car.z };
     if (
@@ -109,8 +148,8 @@ export class CornerLesson {
       this.stage = "contact";
       return;
     }
-    const crosses = (gate) => last.z < gate.z && car.z >= gate.z;
-    const inside = (gate) => {
+    const crosses = (gate: CrossingGate) => last.z < gate.z && car.z >= gate.z;
+    const inside = (gate: CrossingGate) => {
       const x =
         last.x + ((car.x - last.x) * (gate.z - last.z)) / (car.z - last.z);
       return x >= gate.minX && x <= gate.maxX;

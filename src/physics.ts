@@ -1,9 +1,30 @@
+export interface GroundPoint {
+  x: number;
+  z: number;
+}
+
+interface Spawn extends GroundPoint {
+  heading: number;
+}
+
+export interface CollisionBox extends GroundPoint {
+  hx: number;
+  hz: number;
+}
+
+export interface DrivingInput {
+  throttle: number;
+  brake: number;
+  steer: number;
+  handbrake: boolean;
+}
+
 /* RX-7 garage handling: fixed-step two-axle model, rear-wheel drive, load transfer,
  * tire saturation and swept-in-small-steps oriented-body contact resolution.
  * Units are metres, seconds and radians. +Z is forward; +yaw/+steer turns right.
  * frontLoad/rearLoad are fractions of total static weight. */
-const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-const approach = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+const approach = (a: number, b: number, rate: number, dt: number) => a + (b - a) * (1 - Math.exp(-rate * dt));
 const mass = 1240,
   inertia = 2140,
   wheelbase = 2.43,
@@ -13,10 +34,40 @@ const halfWidth = 0.91,
   halfLength = 2.12,
   gravity = 9.81;
 export class DriftPhysics {
-  constructor(spawn = {}) {
+  declare x: number;
+  declare z: number;
+  declare heading: number;
+  declare vx: number;
+  declare vz: number;
+  declare yawRate: number;
+  declare speed: number;
+  declare forwardSpeed: number;
+  declare slipAngle: number;
+  declare steering: number;
+  declare rpm: number;
+  declare gear: number;
+  declare roll: number;
+  declare pitch: number;
+  declare frontLoad: number;
+  declare rearLoad: number;
+  declare skid: number;
+  declare collisionImpulse: number;
+  declare collisions: number;
+  declare ax: number;
+  declare ay: number;
+  declare rearSlip: number;
+  declare frontSlip: number;
+  declare distance: number;
+  declare _hitCooldown: number;
+  declare _shiftCooldown: number;
+  declare _reverseHold: number;
+  declare _rearBreakaway: number;
+  declare contacted: boolean;
+
+  constructor(spawn: Partial<Spawn> = {}) {
     this.reset(spawn);
   }
-  reset({ x = 0, z = 0, heading = 0 } = {}) {
+  reset({ x = 0, z = 0, heading = 0 }: Partial<Spawn> = {}) {
     this.x = x;
     this.z = z;
     this.heading = heading;
@@ -47,14 +98,14 @@ export class DriftPhysics {
     this._reverseHold = 0;
     this._rearBreakaway = 0;
   }
-  update(dt, input = {}, obstacles = []) {
+  update(dt: number, input: Partial<DrivingInput> = {}, obstacles: readonly CollisionBox[] = []) {
     // Also safe for callers that supply an occasional long browser frame.
     dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
     const count = Math.max(1, Math.ceil(dt * 120));
     const step = dt / count;
     for (let i = 0; i < count; i++) this._step(step, input, obstacles);
   }
-  _step(dt, input, obstacles) {
+  _step(dt: number, input: Partial<DrivingInput>, obstacles: readonly CollisionBox[]) {
     if (dt === 0) return;
     const throttle = clamp(input.throttle || 0, 0, 1);
     const brake = clamp(input.brake || 0, 0, 1);
@@ -244,7 +295,7 @@ export class DriftPhysics {
     );
     this.distance += this.speed * dt;
   }
-  _collide(obstacles) {
+  _collide(obstacles: readonly CollisionBox[]) {
     const s = Math.sin(this.heading),
       c = Math.cos(this.heading);
     const axes = [

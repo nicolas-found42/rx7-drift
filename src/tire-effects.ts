@@ -1,6 +1,18 @@
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+import type { Scene } from "three";
+import type { DriftPhysics, GroundPoint } from "./physics.ts";
+import type { ThreeRuntime } from "./three.ts";
 
-export function createTireEffects(THREE, scene, initialSeed) {
+interface SmokeParticle extends GroundPoint {
+  life: number;
+  y: number;
+  vx: number;
+  vz: number;
+  size: number;
+}
+
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+
+export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed: number) {
   // Bounded geometry pools: skid marks and smoke never create unbounded objects.
   const maxSkids = 1800,
     skidPositions = new Float32Array(maxSkids * 18),
@@ -29,10 +41,10 @@ export function createTireEffects(THREE, scene, initialSeed) {
   scene.add(skidMesh);
   let skidIndex = 0,
     skidCount = 0,
-    lastTire = [null, null],
+    lastTire: (GroundPoint | null)[] = [null, null],
     skidSampleDue = false,
     skidsDirty = false;
-  function addSkid(a, b, width) {
+  function addSkid(a: GroundPoint, b: GroundPoint, width: number) {
     const dx = b.x - a.x,
       dz = b.z - a.z,
       len = Math.hypot(dx, dz);
@@ -74,7 +86,7 @@ export function createTireEffects(THREE, scene, initialSeed) {
     smokePos = new Float32Array(smokeCount * 3),
     smokeAlpha = new Float32Array(smokeCount),
     smokeSize = new Float32Array(smokeCount),
-    smokeData = [];
+    smokeData: SmokeParticle[] = [];
   for (let i = 0; i < smokeCount; i++)
     smokeData.push({
       life: 0,
@@ -108,7 +120,7 @@ export function createTireEffects(THREE, scene, initialSeed) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
-  function step(dt, physics) {
+  function step(dt: number, physics: DriftPhysics) {
     const skid = physics.skid > 0.18 && physics.speed > 2.5;
     const haze = clamp((Math.abs(physics.rearSlip) - 0.12) * 2.1, 0, 0.65);
     // Sample the 120 Hz simulation at 60 Hz, regardless of presentation cadence.
@@ -129,7 +141,7 @@ export function createTireEffects(THREE, scene, initialSeed) {
       ];
       if (!skidSampleDue) {
         for (let i = 0; i < tires.length; i++) {
-          if (lastTire[i]) addSkid(lastTire[i], tires[i], 0.112);
+          if (lastTire[i]) addSkid(lastTire[i]!, tires[i], 0.112);
           lastTire[i] = tires[i];
         }
       }
@@ -185,7 +197,7 @@ export function createTireEffects(THREE, scene, initialSeed) {
     skidSampleDue = false;
   }
 
-  function resize(height) {
+  function resize(height: number) {
     smokeMat.uniforms.uScale.value = height;
   }
 
