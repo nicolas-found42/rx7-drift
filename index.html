@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#101518" />
     <title>After Hours — Tokyo Drift Garage</title>
@@ -26,7 +26,7 @@
   --lime: #d7f796;
   --panel: rgba(13, 19, 23, 0.78);
   --hud-ink: #e3eae9;
-  --hud-backing: #10191de8;
+  --hud-backing: #10191df5;
 }
 
 * {
@@ -45,11 +45,6 @@ body {
   overscroll-behavior: none;
 }
 
-body {
-  user-select: none;
-  -webkit-user-select: none;
-}
-
 button {
   font: inherit;
   cursor: pointer;
@@ -57,9 +52,10 @@ button {
   color: inherit;
 }
 
-button:focus-visible {
+button:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--lime);
-  outline-offset: 5px;
+  outline-offset: 3px;
 }
 
 #view {
@@ -68,7 +64,8 @@ button:focus-visible {
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #vignette {
@@ -82,15 +79,18 @@ button:focus-visible {
   );
 }
 
-.top {
+.hud-top {
   position: absolute;
-  top: max(28px, env(safe-area-inset-top));
-  left: 32px;
-  right: 32px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  inset: max(28px, env(safe-area-inset-top)) 32px auto;
   pointer-events: none;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 12px;
 }
 
 .identity {
@@ -100,21 +100,25 @@ button:focus-visible {
 }
 
 .logo {
+  flex: none;
   width: 39px;
   height: 39px;
   display: grid;
   place-items: center;
   border: 1px solid #ffffff70;
   font-size: 16px;
-  font-weight: 900;
+  font-weight: 700;
   transform: skew(-9deg);
 }
 
 .brand {
   font-size: 21px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 5px;
   line-height: 1.3;
+  padding-inline: 3px;
+  background: var(--hud-backing);
+  border-radius: 2px;
 }
 
 .location {
@@ -139,6 +143,7 @@ button:focus-visible {
 
 .tools {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   pointer-events: auto;
 }
@@ -159,9 +164,37 @@ button:focus-visible {
   backdrop-filter: blur(8px);
 }
 
-.tool:hover {
-  border-color: #ffffff7a;
-  background: #263136;
+.tool:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.tool[aria-pressed="false"] {
+  color: var(--muted);
+}
+
+.tool[data-unavailable] {
+  border-color: #ffe1a4;
+}
+
+#lookControls {
+  display: none;
+  position: fixed;
+  inset: max(76px, calc(env(safe-area-inset-top) + 48px))
+    max(18px, env(safe-area-inset-right)) auto auto;
+  margin: 0;
+  padding: 8px;
+  background: var(--hud-backing);
+  color: var(--white);
+  border: 1px solid #ffffff38;
+  border-radius: 4px;
+  pointer-events: auto;
+}
+
+#lookControls:popover-open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .tool svg {
@@ -187,12 +220,21 @@ button:focus-visible {
   color: var(--lime);
 }
 
-.session {
-  position: absolute;
-  left: 33px;
-  top: 115px;
+.score-row {
   display: flex;
-  gap: 32px;
+  justify-content: space-between;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.session {
+  display: flex;
+  gap: 20px;
+  padding: 5px 8px;
+  background: var(--hud-backing);
+  border-radius: 3px;
 }
 
 .eyebrow {
@@ -218,10 +260,10 @@ button:focus-visible {
 }
 
 .garage-label {
-  position: absolute;
-  right: 34px;
-  top: 100px;
-  text-align: right;
+  text-align: end;
+  background: var(--hud-backing);
+  padding: 4px 8px;
+  border-radius: 3px;
   font-size: 11px;
   letter-spacing: 1.7px;
   line-height: 2;
@@ -276,6 +318,40 @@ button:focus-visible {
   color: #d2dcde;
 }
 
+.map-legend {
+  display: none;
+}
+
+.practice #mapBox {
+  height: auto;
+}
+
+.practice .map-legend {
+  display: grid;
+  gap: 2px;
+  margin-top: 5px;
+  color: var(--hud-ink);
+  font-size: 11px;
+}
+
+.map-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  border-top: 2px solid #ffe1a4;
+  margin-inline-end: 5px;
+  vertical-align: middle;
+}
+
+.map-legend span + span::before {
+  border-top: 2px dashed var(--lime);
+}
+
+.practice .map-caption {
+  top: 31px;
+  bottom: auto;
+}
+
 .car-label {
   position: absolute;
   left: 32px;
@@ -283,6 +359,10 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  background: var(--hud-backing);
+  pointer-events: none;
 }
 
 .car-label .stripe {
@@ -316,6 +396,9 @@ button:focus-visible {
   color: var(--hud-ink);
   font-size: 11px;
   letter-spacing: 0.6px;
+  background: var(--hud-backing);
+  padding: 3px 6px;
+  border-radius: 3px;
 }
 
 .footer-help kbd {
@@ -336,114 +419,119 @@ button:focus-visible {
   position: absolute;
   right: 32px;
   bottom: 23px;
-  width: 218px;
-  height: 166px;
-  text-align: right;
-}
-
-.tach {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.tach path {
-  fill: none;
-  stroke-linecap: butt;
-}
-
-.tach .base {
-  stroke: #b4c2c52b;
-  stroke-width: 4;
-}
-
-.tach .redline {
-  stroke: #ff533e8c;
-  stroke-width: 4;
-}
-
-.tach .value {
-  stroke: var(--white);
-  stroke-width: 4;
-  stroke-dasharray: 289;
-  stroke-dashoffset: 289;
-}
-
-.dash-inner {
-  position: absolute;
-  bottom: 18px;
-  right: 26px;
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-}
-
-.gear {
-  font-size: 25px;
-  color: var(--lime);
+  display: grid;
+  gap: 9px;
+  width: 184px;
+  padding: 10px 12px 9px;
+  border: 1px solid #ffffff28;
+  border-radius: 6px;
   background: var(--hud-backing);
-  border-bottom: 2px solid var(--lime);
-  line-height: 1.4;
-  width: 22px;
-  text-align: center;
-  margin-bottom: 23px;
-}
-
-.speed {
-  font-size: 67px;
-  letter-spacing: -4px;
-  font-weight: 600;
-  line-height: 0.95;
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
-.unit,
 .rpm,
 .slip {
-  width: max-content;
-  border-radius: 2px;
-  background: var(--hud-backing);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 5px;
   color: var(--hud-ink);
   font-size: 11px;
   line-height: 1.2;
-  letter-spacing: 0.7px;
-  padding: 1px 4px;
-}
-
-.unit {
-  margin: 4px 0 0 auto;
-  letter-spacing: 1px;
+  letter-spacing: 0.06em;
 }
 
 .rpm {
+  margin-bottom: 5px;
+}
+
+#rpmValue,
+.slip b {
+  color: var(--white);
+  font-weight: 700;
+}
+
+.tach-track {
+  --rpm-fill: 0%;
+  --shift-mark: 87%;
+  position: relative;
+  height: 6px;
+  background: linear-gradient(to right, #68777d var(--shift-mark), #ae6155 0);
+}
+
+.tach-track::before {
+  content: "";
   position: absolute;
-  top: 26px;
-  right: 43px;
+  inset: 0;
+  background: linear-gradient(to right, var(--lime) var(--shift-mark), var(--red) 0);
+  clip-path: inset(0 calc(100% - var(--rpm-fill)) 0 0);
+}
+
+.dash-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.speed-readout,
+.gear-readout {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+
+.speed {
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+
+.unit,
+.gear-label {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+}
+
+.gear-readout {
+  flex: none;
+  justify-items: center;
+  padding-inline-start: 9px;
+  border-inline-start: 1px solid #ffffff28;
+}
+
+.gear {
+  color: var(--lime);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .slip {
-  position: absolute;
-  bottom: 0;
-  right: 26px;
-  font-variant-numeric: tabular-nums;
+  border-top: 1px solid #ffffff28;
+  padding-top: 6px;
   white-space: nowrap;
 }
 
-.slip b {
-  color: #e4eee8;
-  font-weight: 400;
+.feedback {
+  display: grid;
+  gap: 5px;
+  margin-top: 6px;
+  justify-items: center;
 }
 
 #chain {
-  position: absolute;
-  left: 50%;
-  top: 25%;
-  transform: translateX(-50%);
+  grid-row: 3;
+  grid-column: 1;
+  background: var(--hud-backing);
+  border-radius: 4px;
+  padding: 5px 8px;
   text-align: center;
-  opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s;
 }
 
 .chain-label {
@@ -470,7 +558,7 @@ button:focus-visible {
   width: 136px;
   height: 2px;
   background: #ffffff29;
-  margin: 10px auto;
+  margin: 4px auto 0;
 }
 
 .chain-bar i {
@@ -480,20 +568,34 @@ button:focus-visible {
   width: 100%;
 }
 
-#toast {
-  position: absolute;
-  left: 50%;
-  top: 18%;
-  transform: translateX(-50%);
-  padding: 9px 15px;
-  background: #10181dd9;
+#toast,
+#audioStatus {
+  grid-row: 2;
+  grid-column: 1;
+  padding: 4px 9px;
+  margin: 0;
+  background: var(--hud-backing);
   border: 1px solid #ffffff29;
+  border-radius: 3px;
   font-size: 11px;
-  letter-spacing: 1.5px;
+  line-height: 1.3;
+  letter-spacing: 0.6px;
+  text-align: center;
+}
+
+#toast {
   opacity: 0;
   transition: opacity 0.2s;
-  pointer-events: none;
-  white-space: nowrap;
+}
+
+#audioStatus:empty,
+#toast:empty {
+  border: 0;
+  padding: 0;
+}
+
+.feedback:has(#audioStatus:not(:empty)) #toast {
+  visibility: hidden;
 }
 
 #welcome {
@@ -552,10 +654,6 @@ button:focus-visible {
   min-width: 224px;
 }
 
-.primary:hover {
-  background: #ff715f;
-}
-
 .primary small {
   margin-left: 10px;
   font-size: 11px;
@@ -585,6 +683,7 @@ button:focus-visible {
   width: min(470px, 100%);
   max-height: 90dvh;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .modal-card h2 {
@@ -628,11 +727,49 @@ button:focus-visible {
   font-size: 12px;
   line-height: 1.8;
   color: #b6c6cb;
-  margin: 20px 0 22px;
+  margin: 10px 0;
 }
 
-.modal-card .primary {
-  width: 100%;
+.driving-help summary {
+  width: fit-content;
+  cursor: pointer;
+  padding-block: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.driving-help h3 {
+  font-size: 13px;
+  margin: 10px 0 0;
+}
+
+#restartDialog {
+  width: min(380px, calc(100% - 32px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #151f24;
+  color: var(--white);
+  border: 1px solid #ffffff38;
+  border-radius: 6px;
+  padding: 18px;
+}
+
+#restartDialog h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+#restartDialog p {
+  line-height: 1.5;
+}
+
+#restartDialog::backdrop {
+  background: #081115a3;
+}
+
+body:has(#restartDialog[open]) #modal {
+  visibility: hidden;
 }
 
 .fine {
@@ -672,16 +809,12 @@ button:focus-visible {
   color: #eeeae1;
   border-radius: 8px;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   backdrop-filter: blur(6px);
   font-size: 22px;
   font-weight: 700;
   -webkit-tap-highlight-color: transparent;
-}
-
-.touch-button.held {
-  background: #c3df8c;
-  border-color: var(--lime);
-  color: #101a20;
 }
 
 .touch-button.gas {
@@ -708,9 +841,10 @@ button:focus-visible {
   margin-bottom: 0;
 }
 
-.touch-button.gas.held {
+.touch-button.held {
   background: var(--lime);
-  color: #152015;
+  border-color: var(--lime);
+  color: #101a20;
 }
 
 .touch-pedals {
@@ -729,23 +863,104 @@ button:focus-visible {
   position: absolute;
   inset: 0;
   background: #111c23;
-  padding: 10vh 8vw;
-  display: none;
+  padding: clamp(12px, 5dvh, 48px) max(18px, 6vw);
+  overflow: auto;
+  overscroll-behavior: contain;
   z-index: 99;
 }
 
 #error h2 {
   color: #ff7260;
+  margin: 0;
 }
 
 #error p {
   max-width: 600px;
-  line-height: 1.8;
+  line-height: 1.5;
+}
+
+@media (hover: hover) {
+  .tool:hover:not(:disabled) {
+    border-color: #ffffff7a;
+    background: #263136;
+  }
+
+  .primary:hover {
+    background: #ff715f;
+  }
+
+  .secondary:hover {
+    background: #263136;
+  }
+}
+
+.secondary {
+  display: inline-block;
+  padding: 10px 15px;
+  border: 1px solid #ffffff38;
+  border-radius: 3px;
+  background: #172127;
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+#welcome .secondary {
+  display: block;
+  margin: 10px auto 0;
+}
+
+.pause-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+
+.pause-actions .primary {
+  min-width: 0;
+  padding: 11px 16px;
+}
+
+#lessonStatus {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: start;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid #d7f79658;
+  border-radius: 3px;
+  background: var(--hud-backing);
+  color: var(--lime);
+  font-size: 12px;
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+
+#view.orbit-ready {
+  cursor: grab;
+}
+
+#view.orbit-drag {
+  cursor: grabbing;
+}
+
+body:has(#modal:not(.hidden)) #hud {
+  display: none;
+}
+
+.touch-help {
+  display: none;
 }
 
 @media (pointer: coarse), (max-width: 850px) {
   #touch {
     display: flex;
+  }
+
+  .touch-help {
+    display: block;
   }
 
   .footer-help {
@@ -774,32 +989,11 @@ button:focus-visible {
 
   #dash {
     bottom: 124px;
-    width: 185px;
-    height: 143px;
-  }
-
-  #dash .dash-inner {
-    right: 21px;
-    gap: 11px;
+    width: 166px;
   }
 
   #dash .speed {
-    font-size: 57px;
-    letter-spacing: -3px;
-  }
-
-  #dash .gear {
-    font-size: 22px;
-    margin-bottom: 18px;
-  }
-
-  #dash .rpm {
-    top: 21px;
-    right: 32px;
-  }
-
-  #dash .slip {
-    right: 21px;
+    font-size: 46px;
   }
 
   .tool .key {
@@ -807,56 +1001,52 @@ button:focus-visible {
   }
 
   .tool {
-    padding: 0 11px;
+    padding-inline: 10px;
   }
 
   #welcome {
     top: 23%;
-    bottom: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .tool {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+
+  .tool .label {
+    display: none;
   }
 }
 
 @media (max-width: 600px), (max-height: 560px) {
-  #dash {
-    width: 151px;
-    height: 116px;
+  .hud-top {
+    inset: max(14px, env(safe-area-inset-top)) 18px auto;
   }
 
-  #dash .dash-inner {
-    right: 15px;
-    gap: 8px;
+  .score-row {
+    margin-top: 12px;
   }
 
-  #dash .speed {
-    font-size: 45px;
-    letter-spacing: -2.5px;
+  .welcome-title {
+    font-size: 23px;
   }
 
-  #dash .gear {
-    font-size: 17px;
-    width: 18px;
-    margin-bottom: 14px;
+  #chain .chain-value {
+    font-size: 29px;
   }
 
-  #dash .rpm {
-    top: 14px;
-    right: 17px;
-  }
-
-  #dash .slip {
-    right: 15px;
+  .chain-label {
+    letter-spacing: 2px;
   }
 }
 
 @media (max-width: 600px) {
-  .top {
-    top: max(19px, env(safe-area-inset-top));
-    left: 18px;
-    right: 18px;
-  }
-
   .identity {
-    gap: 9px;
+    gap: 7px;
   }
 
   .logo {
@@ -867,30 +1057,16 @@ button:focus-visible {
 
   .brand {
     font-size: 13px;
-    letter-spacing: 2.8px;
+    letter-spacing: 2px;
   }
 
   .location {
-    letter-spacing: 1px;
-    margin-top: 3px;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
   }
 
   .tools {
-    gap: 6px;
-    max-width: 150px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-
-  .tool {
-    width: 35px;
-    height: 32px;
-    padding: 0;
-    gap: 0;
-  }
-
-  .tool .label {
-    display: none;
+    gap: 5px;
   }
 
   .tool svg {
@@ -899,9 +1075,7 @@ button:focus-visible {
   }
 
   .session {
-    left: 19px;
-    top: 89px;
-    gap: 16px;
+    gap: 14px;
   }
 
   .eyebrow {
@@ -910,16 +1084,20 @@ button:focus-visible {
 
   .score {
     font-size: 22px;
-    margin-top: 6px;
+    margin-top: 4px;
   }
 
   .best {
     font-size: 13px;
-    margin-top: 8px;
+    margin-top: 6px;
+  }
+
+  .garage-label {
+    display: none;
   }
 
   .car-label {
-    left: 19px;
+    left: 18px;
     bottom: 130px;
   }
 
@@ -932,7 +1110,7 @@ button:focus-visible {
   }
 
   #mapBox {
-    left: 19px;
+    left: 18px;
     bottom: 178px;
     width: 104px;
     height: 135px;
@@ -946,10 +1124,21 @@ button:focus-visible {
   #dash {
     right: 14px;
     bottom: 122px;
+    width: 150px;
+    gap: 7px;
+    padding: 8px 9px;
+  }
+
+  #dash .speed {
+    font-size: 41px;
+  }
+
+  #dash .gear {
+    font-size: 22px;
   }
 
   #touch {
-    padding: 0 14px;
+    padding-inline: 14px;
     bottom: max(19px, env(safe-area-inset-bottom));
   }
 
@@ -957,33 +1146,24 @@ button:focus-visible {
     gap: 7px;
   }
 
-  .touch-button {
-    width: 53px;
+  .touch-button,
+  .touch-button.hand {
+    width: clamp(32px, 16.5vw, 53px);
     height: 58px;
   }
 
   .touch-button.gas {
-    width: 55px;
+    width: clamp(34px, 17vw, 55px);
     height: 78px;
   }
 
   .touch-button.hand {
-    width: 53px;
     height: 44px;
-  }
-
-  .touch-pedals {
-    gap: 7px;
   }
 
   #welcome {
     top: 20%;
-    bottom: auto;
     padding: 21px 17px;
-  }
-
-  .welcome-title {
-    font-size: 23px;
   }
 
   .welcome-copy {
@@ -991,29 +1171,12 @@ button:focus-visible {
   }
 
   .primary {
-    min-width: 210px;
+    min-width: min(210px, 100%);
     padding: 14px 16px;
   }
 
-  #chain {
-    top: 24.5%;
-  }
-
-  .chain-value {
-    font-size: 29px;
-  }
-
-  .chain-label {
-    letter-spacing: 2px;
-  }
-
-  #toast {
-    top: 17.2%;
-    letter-spacing: 1.2px;
-  }
-
   .modal-card {
-    padding: 25px;
+    padding: 22px;
   }
 
   .modal-card h2 {
@@ -1021,226 +1184,62 @@ button:focus-visible {
   }
 
   .control-row {
-    padding: 10px 0;
+    padding-block: 8px;
   }
 }
 
-@media (max-height: 560px) {
+@media (max-width: 380px) {
+  .hud-top {
+    inset-inline: 12px;
+  }
+
   .top {
-    top: 16px;
-  }
-
-  .session {
-    top: 80px;
-  }
-
-  .garage-label {
-    top: 76px;
-  }
-
-  #mapBox {
-    display: none;
-  }
-
-  .car-label {
-    bottom: 116px;
-  }
-
-  #dash {
-    bottom: 104px;
-  }
-
-  #welcome {
-    top: 24%;
-    bottom: auto;
-    padding: 15px 20px;
-  }
-
-  .welcome-title {
-    font-size: 23px;
-  }
-
-  .welcome-copy {
-    margin-bottom: 13px;
-  }
-
-  #chain {
-    top: 32%;
-  }
-
-  .modal-card {
-    max-height: 92dvh;
-  }
-}
-
-@media (max-width: 600px) {
-  #toast {
-    top: 143px;
-  }
-
-  #chain {
-    top: 190px;
-  }
-}
-
-@media (max-width: 360px) {
-  #mapBox {
-    display: none;
-  }
-
-  .car-label {
-    bottom: 135px;
-  }
-
-  .tools {
-    max-width: 118px;
+    gap: 5px;
   }
 
   .identity {
-    gap: 7px;
+    gap: 5px;
   }
 
   .logo {
-    width: 26px;
+    width: 24px;
   }
 
   .brand {
-    font-size: 12px;
-    letter-spacing: 2px;
+    font-size: 11px;
+    letter-spacing: 1px;
   }
 
-  #dash {
-    height: 82px;
-    bottom: 118px;
-    right: 12px;
+  .location {
+    font-size: 10px;
+    letter-spacing: 0;
   }
 
-  #dash .tach,
-  #dash .rpm {
+  .tool {
+    width: 26px;
+  }
+}
+
+@media (max-width: 360px), (max-height: 560px) {
+  #mapBox {
     display: none;
   }
-}
-
-@media (max-height: 560px) {
-  #toast {
-    top: 130px;
-  }
-
-  #chain {
-    top: 172px;
-  }
-}
-
-body:has(#modal:not(.hidden)) #hud {
-  display: none;
 }
 
 @media (max-height: 420px) {
-  body:has(#welcome:not(.hidden)) #hud {
-    display: none;
-  }
-}
-
-.touch-help {
-  display: none;
-}
-
-@media (pointer: coarse), (max-width: 850px) {
-  .keyboard-controls {
-    display: none;
-  }
-
-  .touch-help {
-    display: block;
-  }
-}
-
-.secondary {
-  display: inline-block;
-  padding: 10px 15px;
-  border: 1px solid #ffffff38;
-  border-radius: 3px;
-  background: #172127;
-  color: var(--white);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
-}
-
-.secondary:hover {
-  background: #263136;
-}
-
-#welcome .secondary {
-  display: block;
-  margin: 10px auto 0;
-}
-
-.pause-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 11px;
-}
-
-.modal-card .pause-actions .primary {
-  width: auto;
-  min-width: 0;
-  padding: 11px 16px;
-}
-
-#lessonStatus {
-  position: absolute;
-  z-index: 1;
-  top: 173px;
-  left: 33px;
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid #d7f79658;
-  border-radius: 3px;
-  background: #10181de8;
-  color: var(--lime);
-  font-size: 12px;
-  line-height: 1.2;
-  letter-spacing: 0.55px;
-  text-wrap: balance;
-  pointer-events: none;
-}
-
-#view.orbit-ready {
-  cursor: grab;
-}
-
-#view.orbit-drag {
-  cursor: grabbing;
-}
-
-@media (max-width: 600px) {
+  body:has(#welcome:not(.hidden)) #hud,
+  .car-label,
   .garage-label {
     display: none;
   }
 
-  #lessonStatus {
-    top: 139px;
-    left: 19px;
-    max-width: calc(100% - 38px);
-  }
-
-  body.practice #toast {
-    top: 176px;
-  }
-
-  body.practice #chain {
-    top: 213px;
-  }
-}
-
-@media (max-height: 420px) {
   #welcome {
     top: 50%;
     transform: translate(-50%, -50%);
     max-height: calc(100dvh - 20px);
     overflow: auto;
+    overscroll-behavior: contain;
+    padding: 15px 20px;
   }
 
   #welcome .caption {
@@ -1252,128 +1251,141 @@ body:has(#modal:not(.hidden)) #hud {
     margin-bottom: 10px;
   }
 
-  .car-label,
-  .garage-label {
-    display: none;
+  .modal-card {
+    max-height: calc(100dvh - 24px);
   }
 
-  #lessonStatus {
-    top: 133px;
+  #modal {
+    padding: 12px;
   }
+}
 
-  body.practice #toast {
-    top: 170px;
-  }
-
-  body.practice #chain {
-    top: 197px;
-  }
-
-  #chain .chain-value {
-    font-size: 24px;
-  }
-
-  .chain-bar {
-    margin: 4px auto;
+@media (max-height: 420px) and (max-width: 850px),
+  (max-height: 420px) and (pointer: coarse) {
+  #dash {
+    bottom: 104px;
   }
 }
 
 @media (max-width: 600px) and (max-height: 420px),
   (max-width: 850px) and (max-height: 300px) {
-  .tools {
-    max-width: none;
-    flex-wrap: nowrap;
+  .hud-top {
+    top: max(6px, env(safe-area-inset-top));
   }
 
-  .tool {
-    width: 28px;
-    padding: 0;
-  }
-
-  .tool .label {
-    display: none;
+  .score-row {
+    margin-top: 4px;
+    padding-inline-end: 112px;
   }
 
   .session {
-    top: 61px;
-    gap: 12px;
+    gap: 5px 12px;
+    padding: 3px 5px;
   }
 
-  #lessonStatus {
-    top: 106px;
+  .session .score,
+  .session .best {
+    margin: 2px 0 0;
+    font-size: 14px;
   }
 
-  #toast,
-  body.practice #toast {
-    top: 139px;
-  }
-
-  #chain,
-  body.practice #chain {
-    top: 166px;
+  .feedback {
+    margin-top: 4px;
+    gap: 3px;
   }
 
   #dash {
-    top: 58px;
+    top: calc(max(6px, env(safe-area-inset-top)) + 34px);
+    right: 14px;
     bottom: auto;
-    height: 45px;
-    width: 108px;
+    width: 112px;
+    gap: 3px;
+    padding: 3px 5px;
   }
 
   #dash .tach,
-  #dash .rpm {
+  #dash .gear-label {
     display: none;
   }
 
   #dash .dash-inner {
-    bottom: 16px;
-    right: 0;
     gap: 5px;
   }
 
-  #dash .gear {
-    font-size: 12px;
-    width: 16px;
-    margin-bottom: 7px;
+  #dash .speed-readout {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
   }
 
   #dash .speed {
-    font-size: 25px;
-    letter-spacing: 0;
+    font-size: 23px;
   }
 
-  #dash .unit {
-    margin-top: 0;
-    letter-spacing: 0.3px;
+  #dash .gear {
+    font-size: 16px;
+  }
+
+  #dash .gear-readout {
+    padding-inline-start: 5px;
+  }
+
+  #dash .unit,
+  #dash .slip {
+    font-size: 9px;
+    letter-spacing: 0.02em;
   }
 
   #dash .slip {
-    right: 0;
-    letter-spacing: 0.3px;
+    padding-top: 3px;
+  }
+
+  #chain {
+    padding-block: 3px;
+  }
+
+  #chain:not([hidden]) {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0 7px;
+  }
+
+  #chain .chain-value {
+    font-size: 17px;
+  }
+
+  .chain-value span {
+    font-size: 11px;
+    margin-left: 5px;
+  }
+
+  .chain-label {
+    margin: 0;
+    letter-spacing: 1.3px;
+  }
+
+  .chain-bar {
+    grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 360px) and (max-height: 420px) {
+@media (max-width: 380px) and (max-height: 420px) {
   .session {
     display: grid;
-    gap: 4px;
-    top: 65px;
   }
 
   .session > div {
     display: flex;
     align-items: baseline;
-    gap: 8px;
+    gap: 3px;
   }
 
   .session .eyebrow {
-    min-width: 101px;
-  }
-
-  .session .score,
-  .session .best {
-    margin: 0;
-    font-size: 14px;
+    min-width: 88px;
+    font-size: 10px;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
   }
 }
 
@@ -1408,44 +1420,9 @@ body:has(#modal:not(.hidden)) #hud {
   .touch-button.gas {
     height: 46px;
   }
-
-  #toast,
-  body.practice #toast {
-    top: 135px;
-    padding: 4px 9px;
-  }
-
-  #chain,
-  body.practice #chain {
-    top: 156px;
-    display: grid;
-    grid-template-columns: auto auto;
-    align-items: center;
-    gap: 0 7px;
-  }
-
-  #chain .chain-value {
-    font-size: 17px;
-  }
-
-  .chain-value span {
-    font-size: 11px;
-    margin-left: 5px;
-  }
-
-  .chain-label {
-    margin: 0;
-    letter-spacing: 1.3px;
-  }
-
-  .chain-bar {
-    grid-column: 1 / -1;
-    margin: 4px auto 0;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #chain,
   #toast {
     transition: none;
   }
@@ -1454,264 +1431,367 @@ body:has(#modal:not(.hidden)) #hud {
   </head>
 
   <body>
-    <canvas
-      id="view"
-      aria-label="Three dimensional Tokyo parking garage drifting game"
-    ></canvas>
-    <div id="vignette"></div>
-    <div id="hud">
-      <header class="top">
-        <div class="identity">
-          <div class="logo">AH</div>
-          <div>
-            <div class="brand">AFTER HOURS</div>
-            <div class="location">
-              <span class="dot"></span>TOKYO · 02:17 AM
+    <main id="garage" aria-label="After Hours garage">
+      <canvas
+        id="view"
+        aria-label="Three dimensional Tokyo parking garage drifting game"
+      ></canvas>
+      <div id="vignette"></div>
+      <div id="hud">
+        <div class="hud-top">
+          <header class="top">
+            <div class="identity">
+              <div class="logo">AH</div>
+              <div>
+                <div class="brand">AFTER HOURS</div>
+                <div class="location">
+                  <span class="dot"></span>TOKYO · 02:17 AM
+                </div>
+              </div>
+            </div>
+            <div class="tools">
+              <button
+                class="tool"
+                id="mute"
+                title="Sound (M)"
+                aria-label="Sound"
+                aria-describedby="audioStatus"
+                aria-keyshortcuts="M"
+                aria-pressed="true"
+              >
+                <svg
+                  id="soundIcon"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path d="M4 9h4l5-4v14l-5-4H4z" />
+                  <path
+                    class="waves"
+                    d="M16 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14"
+                  /></svg
+                ><span class="label">SOUND</span
+                ><span class="key" aria-hidden="true">M</span>
+              </button>
+              <button
+                class="tool"
+                id="camera"
+                title="Change camera (C)"
+                aria-label="Camera"
+                aria-keyshortcuts="C"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <rect x="3" y="7" width="18" height="13" rx="2" />
+                  <circle cx="12" cy="13.5" r="3.5" />
+                  <path d="M7 7l2-3h6l2 3" /></svg
+                ><span class="label">CAMERA</span
+                ><span class="key" aria-hidden="true">C</span>
+              </button>
+              <button
+                class="tool"
+                id="look"
+                popovertarget="lookControls"
+                title="Look around"
+                aria-label="Look around"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+                  <circle cx="12" cy="12" r="2.5" />
+                </svg>
+              </button>
+              <div
+                id="lookControls"
+                popover
+                role="group"
+                aria-label="Look around"
+              >
+                <button class="secondary" data-look="left">Look left</button>
+                <button class="secondary" data-look="center">
+                  Center view
+                </button>
+                <button class="secondary" data-look="right">Look right</button>
+              </div>
+              <button
+                class="tool"
+                id="restart"
+                title="Restart session (R)"
+                aria-label="Restart"
+                aria-keyshortcuts="R"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path d="M5 9a8 8 0 1 1-.5 6M4 4v6h6" /></svg
+                ><span class="label">RESTART</span
+                ><span class="key" aria-hidden="true">R</span>
+              </button>
+              <button
+                class="tool"
+                id="help"
+                title="Controls / pause (Esc)"
+                aria-label="Controls and pause"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4M12 16v1" />
+                </svg>
+              </button>
+            </div>
+          </header>
+          <div class="score-row">
+            <section class="session" aria-label="Scores">
+              <div>
+                <div class="eyebrow" id="scoreLabel">SESSION SCORE</div>
+                <div class="score" id="score">000000</div>
+              </div>
+              <div>
+                <div class="eyebrow">PERSONAL BEST</div>
+                <div class="best" id="best">000000</div>
+              </div>
+            </section>
+            <div class="garage-label">
+              <strong>SHUTO PARKING</strong
+              ><span id="modeLabel">B2 / FREE SESSION</span>
             </div>
           </div>
+          <div class="feedback">
+            <p id="lessonStatus" class="hidden" role="status"></p>
+            <div id="chain" hidden>
+              <div class="chain-label" id="chainLabel"></div>
+              <div class="chain-value">
+                <b id="chainValue"></b><span id="multiplier"></span>
+              </div>
+              <div class="chain-bar"><i id="chainBar"></i></div>
+            </div>
+            <div id="toast" role="status"></div>
+            <p id="audioStatus" role="status"></p>
+          </div>
         </div>
-        <div class="tools">
-          <button
-            class="tool"
-            id="mute"
-            title="Mute / unmute (M)"
-            aria-label="Mute sound"
-            aria-pressed="false"
-          >
-            <svg
-              id="soundIcon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <path d="M4 9h4l5-4v14l-5-4H4z" />
-              <path
-                class="waves"
-                d="M16 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14"
-              /></svg
-            ><span class="label" id="soundLabel">SOUND ON</span
-            ><span class="key">M</span>
-          </button>
-          <button
-            class="tool"
-            id="camera"
-            title="Change camera (C)"
-            aria-label="Change camera"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <rect x="3" y="7" width="18" height="13" rx="2" />
-              <circle cx="12" cy="13.5" r="3.5" />
-              <path d="M7 7l2-3h6l2 3" /></svg
-            ><span class="label">CAMERA</span><span class="key">C</span>
-          </button>
-          <button
-            class="tool"
-            id="restart"
-            title="Restart session (R)"
-            aria-label="Restart session"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <path d="M5 9a8 8 0 1 1-.5 6M4 4v6h6" /></svg
-            ><span class="label">RESTART</span><span class="key">R</span>
-          </button>
-          <button
-            class="tool"
-            id="help"
-            title="Controls / pause (Esc)"
-            aria-label="Controls and pause"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4M12 16v1" />
-            </svg>
-          </button>
+        <div id="mapBox">
+          <div class="map-title">B2 <span>LIVE</span></div>
+          <canvas
+            id="map"
+            role="img"
+            aria-label="Garage map and car position"
+            width="260"
+            height="266"
+          ></canvas>
+          <div class="map-legend">
+            <span>Turn in</span><span>Grip exit</span>
+          </div>
+          <div class="map-caption">N ↑</div>
         </div>
-      </header>
-      <section class="session">
-        <div>
-          <div class="eyebrow" id="scoreLabel">SESSION SCORE</div>
-          <div class="score" id="score">000000</div>
-        </div>
-        <div>
-          <div class="eyebrow">PERSONAL BEST</div>
-          <div class="best" id="best">000000</div>
-        </div>
-      </section>
-      <div class="garage-label">
-        <strong>SHUTO PARKING</strong
-        ><span id="modeLabel">B2 / FREE SESSION</span>
-      </div>
-      <p id="lessonStatus" class="hidden" role="status"></p>
-      <div id="chain">
-        <div class="chain-label" id="chainLabel">HOLD THE SLIDE</div>
-        <div class="chain-value">
-          <b id="chainValue">0</b><span id="multiplier">×1.0</span>
-        </div>
-        <div class="chain-bar"><i id="chainBar"></i></div>
-      </div>
-      <div id="toast" role="status"></div>
-      <div id="mapBox">
-        <div class="map-title">B2 <span>LIVE</span></div>
-        <canvas id="map" width="260" height="266"></canvas>
-        <div class="map-caption">N ↑</div>
-      </div>
-      <div class="car-label">
-        <i class="stripe"></i>
-        <div>
-          <div class="car-name">MAZDA RX-7</div>
-          <div class="car-spec">FD3S · TWIN ROTOR · RWD</div>
-        </div>
-      </div>
-      <div class="footer-help">
-        <span><kbd>W A S D</kbd> DRIVE</span
-        ><span><kbd>SPACE</kbd> HANDBRAKE</span
-        ><span><kbd>ESC</kbd> PAUSE</span>
-      </div>
-      <div id="dash">
-        <svg class="tach" viewBox="0 0 218 166">
-          <path class="base" d="M25 132A82 82 0 1 1 190 132" />
-          <path class="redline" d="M169 50A82 82 0 0 1 190 132" />
-          <path class="value" id="tachValue" d="M25 132A82 82 0 1 1 190 132" />
-        </svg>
-        <div class="rpm">RPM × 1000</div>
-        <div class="dash-inner">
-          <div class="gear" id="gear">N</div>
+        <div class="car-label">
+          <i class="stripe"></i>
           <div>
-            <div class="speed" id="speed">000</div>
-            <div class="unit">KM / H</div>
+            <div class="car-name">MAZDA RX-7</div>
+            <div class="car-spec">FD3S · TWIN ROTOR · RWD</div>
           </div>
         </div>
-        <div class="slip">
-          SLIP <b id="slip">00°</b> &nbsp; · &nbsp;
-          <span id="gripLabel">GRIP</span>
+        <div class="footer-help">
+          <span><kbd>W A S D</kbd> DRIVE</span
+          ><span><kbd>SPACE</kbd> HANDBRAKE</span
+          ><span><kbd>ESC</kbd> PAUSE</span>
+        </div>
+        <div id="dash" role="group" aria-label="Driving instruments">
+          <div class="tach">
+            <div class="rpm">
+              <span>RPM</span>
+              <span id="rpmValue">950</span>
+            </div>
+            <div id="tachTrack" class="tach-track" aria-hidden="true"></div>
+          </div>
+          <div class="dash-inner">
+            <div class="speed-readout">
+              <span class="speed" id="speed">000</span>
+              <span class="unit">km/h</span>
+            </div>
+            <div
+              class="gear-readout"
+              id="gearReadout"
+              role="group"
+              aria-label="Gear: neutral"
+            >
+              <span class="gear" id="gear" aria-hidden="true">N</span>
+              <span class="gear-label" aria-hidden="true">GEAR</span>
+            </div>
+          </div>
+          <div class="slip">
+            <span>SLIP <b id="slip">00°</b></span>
+            <span id="gripLabel">GRIP</span>
+          </div>
+        </div>
+        <div id="touch" role="group" aria-label="Driving controls">
+          <div class="touch-set">
+            <button
+              class="touch-button"
+              data-control="left"
+              aria-label="Steer left"
+            >
+              ‹</button
+            ><button
+              class="touch-button"
+              data-control="right"
+              aria-label="Steer right"
+            >
+              ›
+            </button>
+          </div>
+          <div class="touch-set touch-pedals">
+            <button
+              class="touch-button hand"
+              data-control="handbrake"
+              aria-label="E-brake"
+            >
+              E-BRAKE</button
+            ><button
+              class="touch-button brake"
+              data-control="brake"
+              aria-label="Brake and reverse"
+            >
+              BRAKE</button
+            ><button
+              class="touch-button gas"
+              data-control="throttle"
+              aria-label="Gas"
+            >
+              GAS
+            </button>
+          </div>
         </div>
       </div>
-      <div id="touch" aria-label="Touch driving controls">
-        <div class="touch-set">
-          <button
-            class="touch-button"
-            data-control="left"
-            aria-label="Steer left"
-          >
-            ‹</button
-          ><button
-            class="touch-button"
-            data-control="right"
-            aria-label="Steer right"
-          >
-            ›
-          </button>
-        </div>
-        <div class="touch-set touch-pedals">
-          <button
-            class="touch-button hand"
-            data-control="handbrake"
-            aria-label="Handbrake"
-          >
-            E-BRAKE</button
-          ><button
-            class="touch-button brake"
-            data-control="brake"
-            aria-label="Brake and reverse"
-          >
-            BRAKE</button
-          ><button
-            class="touch-button gas"
-            data-control="throttle"
-            aria-label="Accelerate"
-          >
-            GAS
-          </button>
-        </div>
-      </div>
-    </div>
-    <section id="welcome">
-      <h1 class="welcome-title">MAKE THE NIGHT YOURS.</h1>
-      <p class="caption">THE CITY SLEEPS. YOU DON'T.</p>
-      <p class="welcome-copy">
-        Find your line. Tap the handbrake to break traction, then countersteer
-        and feed in the throttle.
-      </p>
-      <button id="start" class="primary">
-        ENTER THE GARAGE <small>↵</small></button
-      ><button id="practiceStart" class="secondary">PRACTICE CORNER</button>
-    </section>
-    <div
-      id="modal"
-      class="hidden"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Game paused and controls"
-    >
-      <div class="modal-card">
-        <button id="closeModal" class="close" aria-label="Close controls">
-          ×
-        </button>
-        <h2>GARAGE PAUSED.</h2>
-        <p class="caption">TAKE A BREATH</p>
-        <div class="pause-actions">
-          <button id="resume" class="primary">RESUME</button
-          ><button id="switchMode" class="secondary">PRACTICE CORNER</button>
-        </div>
-        <div class="keyboard-controls">
-          <div class="control-row"><span>Accelerate</span><kbd>W / ↑</kbd></div>
-          <div class="control-row"><span>Steer</span><kbd>A D / ← →</kbd></div>
-          <div class="control-row">
-            <span>Brake / hold to reverse</span><kbd>S / ↓</kbd>
-          </div>
-          <div class="control-row"><span>Handbrake</span><kbd>SPACE</kbd></div>
-          <div class="control-row">
-            <span>Camera / sound / restart</span><kbd>C / M / R</kbd>
-          </div>
-        </div>
-        <div class="touch-help">
-          <div class="control-row">
-            <span>Accelerate</span><kbd>HOLD GAS</kbd>
-          </div>
-          <div class="control-row">
-            <span>Steer while accelerating</span><kbd>HOLD ‹ / › + GAS</kbd>
-          </div>
-          <div class="control-row">
-            <span>Brake / hold to reverse</span><kbd>BRAKE</kbd>
-          </div>
-          <div class="control-row">
-            <span>Start a slide</span><kbd>TAP E-BRAKE</kbd>
-          </div>
-        </div>
-        <p class="tip">
-          Build speed, turn in, then briefly tap the handbrake. Steer against
-          the slide and modulate the throttle to carry it. Regain grip to bank
-          the chain. Drag the driving view to look around the car.
+      <section id="welcome">
+        <h1 class="welcome-title">MAKE THE NIGHT YOURS.</h1>
+        <p class="caption">THE CITY SLEEPS. YOU DON'T.</p>
+        <p class="welcome-copy">
+          Find your line. Tap the handbrake to break traction, then countersteer
+          and feed in the throttle.
         </p>
-        <div class="fine">
-          A procedural tribute to the FD RX-7. Independent fan-made game.<br />Three.js,
-          geometry, textures and synthesized sound are all inside this file.
+        <button id="start" class="primary">
+          ENTER THE GARAGE <small>↵</small></button
+        ><button id="practiceStart" class="secondary">PRACTICE CORNER</button>
+      </section>
+      <div
+        id="modal"
+        class="hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Game paused and controls"
+      >
+        <div class="modal-card">
+          <button id="closeModal" class="close" aria-label="Close controls">
+            ×
+          </button>
+          <h2>GARAGE PAUSED.</h2>
+          <p class="caption">TAKE A BREATH</p>
+          <div class="pause-actions">
+            <button id="resume" class="primary">RESUME</button
+            ><button id="switchMode" class="secondary">PRACTICE CORNER</button>
+          </div>
+          <details class="driving-help">
+            <summary>Driving tips and controls</summary>
+            <p class="tip">
+              Build speed, turn in, then tap the handbrake. Steer against the
+              slide and ease off the throttle to regain grip and bank the chain.
+            </p>
+            <div class="keyboard-controls">
+              <h3>Keyboard</h3>
+              <div class="control-row">
+                <span>Accelerate</span><kbd>W / ↑</kbd>
+              </div>
+              <div class="control-row">
+                <span>Steer</span><kbd>A D / ← →</kbd>
+              </div>
+              <div class="control-row">
+                <span>Brake / hold to reverse</span><kbd>S / ↓</kbd>
+              </div>
+              <div class="control-row">
+                <span>Handbrake</span><kbd>SPACE</kbd>
+              </div>
+              <div class="control-row">
+                <span>Camera / sound / restart</span><kbd>C / M / R</kbd>
+              </div>
+            </div>
+            <div class="touch-help">
+              <h3>Touch</h3>
+              <div class="control-row">
+                <span>Accelerate</span><kbd>HOLD GAS</kbd>
+              </div>
+              <div class="control-row">
+                <span>Steer while accelerating</span><kbd>HOLD ‹ / › + GAS</kbd>
+              </div>
+              <div class="control-row">
+                <span>Brake / hold to reverse</span><kbd>BRAKE</kbd>
+              </div>
+              <div class="control-row">
+                <span>Start a slide</span><kbd>TAP E-BRAKE</kbd>
+              </div>
+            </div>
+            <p class="tip">
+              Use Look around to scan from either chase camera. You can also
+              drag the driving view with a mouse.
+            </p>
+            <p class="tip">
+              When a pedal has keyboard focus, hold Space or Enter. Voice
+              activation toggles that pedal on or off.
+            </p>
+            <div class="fine">
+              A procedural tribute to the FD RX-7. Independent fan-made game.<br />Three.js,
+              geometry, textures and synthesized sound are all inside this file.
+            </div>
+          </details>
         </div>
       </div>
-    </div>
-    <section id="error" aria-labelledby="errorTitle">
-      <h2 id="errorTitle"></h2>
-      <p id="errorText" role="alert"></p>
-      <button id="reload" class="primary" aria-describedby="errorText">
-        RELOAD GAME
-      </button>
-    </section>
+      <dialog
+        id="restartDialog"
+        aria-labelledby="restartTitle"
+        aria-describedby="restartDetail"
+      >
+        <form method="dialog">
+          <h2 id="restartTitle">Restart this run?</h2>
+          <p id="restartDetail">
+            Your current run and score will be cleared. Your personal best is
+            saved.
+          </p>
+          <div class="pause-actions">
+            <button class="secondary" value="keep" autofocus>
+              Keep driving
+            </button>
+            <button class="primary" value="restart">Restart run</button>
+          </div>
+        </form>
+      </dialog>
+      <section id="error" aria-labelledby="errorTitle" hidden>
+        <h2 id="errorTitle"></h2>
+        <p id="errorText" role="alert"></p>
+        <button id="reload" class="primary" aria-describedby="errorText">
+          RELOAD GAME
+        </button>
+      </section>
+    </main>
     <!-- Bundled Arimo font license:
 Copyright 2026 The Arimo Project Authors (https://github.com/googlefonts/arimo)
 
@@ -4383,9 +4463,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     headPool.position.y = 0.019;
     scene.add(headPool);
     const reflection = createRenderPass(THREE2, renderer, scene, camera, W, L);
-    const effects = createTireEffects(THREE2, scene, seed);
     reflection.hideInReflection(floor, practicePaint, contact, headPool);
-    reflection.hideInReflection(...effects.objects);
+    function createDrivingEffects() {
+      const effects = createTireEffects(THREE2, scene, seed);
+      reflection.hideInReflection(...effects.objects);
+      return effects;
+    }
     return {
       renderer,
       scene,
@@ -4397,7 +4480,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       headPool,
       sun,
       reflection,
-      effects
+      createDrivingEffects
     };
   }
 
@@ -4410,39 +4493,56 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   var view = $("view");
   var modal = $("modal");
   var welcome = $("welcome");
+  var restartDialog = $("restartDialog");
+  var lookControls = $("lookControls");
   var background = [document.querySelector(".tools"), $("touch"), view];
   var garageFailed = false;
   function fail(title, message) {
     garageFailed = true;
-    for (const area of [...background, welcome, modal]) area.inert = true;
-    $("error").style.display = "block";
+    restartDialog.close();
+    lookControls.hidePopover?.();
+    for (const area of [view, $("hud"), welcome, modal]) area.inert = true;
     $("errorTitle").textContent = title;
     $("errorText").textContent = message;
-    $("reload").focus({ preventScroll: true });
+    $("error").hidden = false;
+    $("reload").focus();
   }
   $("reload").addEventListener("click", () => location.reload());
   try {
-    let clearInput = function() {
+    let createRun = function() {
+      return {
+        physics: new DriftPhysics(spawn),
+        chain: new DriftChain(),
+        lesson: new CornerLesson(),
+        effects: createDrivingEffects(),
+        score: 0,
+        elapsed: 0,
+        wheelAngle: 0,
+        bank: null
+      };
+    }, clearInput = function() {
       keys.clear();
       touch.clear();
+      pedalKeys.clear();
+      pedalToggles.clear();
       currentInput = neutral;
-      document.querySelectorAll(".touch-button.held").forEach((button) => button.classList.remove("held"));
+      for (const button of pedals) updatePedal(button);
     }, toast = function(text, seconds = 2) {
       $("toast").textContent = text;
       toastUntil = performance.now() + seconds * 1e3;
       $("toast").style.opacity = "1";
     }, muteUI = function() {
-      $("soundLabel").textContent = muted ? "MUTED" : "SOUND ON";
-      $("mute").setAttribute("aria-pressed", String(muted));
-      $("mute").setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+      $("mute").setAttribute("aria-pressed", String(!muted));
+      const unavailable = !!$("audioStatus").textContent;
+      $("mute").toggleAttribute("data-unavailable", unavailable);
       $("soundIcon").querySelector(".waves").setAttribute(
         "d",
-        muted ? "M17 9l5 6M22 9l-5 6" : "M16 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14"
+        muted || unavailable ? "M17 9l5 6M22 9l-5 6" : "M16 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14"
       );
     }, toggleMute = function() {
       muted = !muted;
       sound.setMuted(muted);
-      if (running && !paused) void sound.start();
+      if (running && !paused) void startAudio();
       try {
         localStorage.setItem("after-hours-muted-v1", muted ? "1" : "0");
       } catch (error) {
@@ -4455,36 +4555,42 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       welcome.classList.toggle("hidden", running || paused);
       modal.classList.toggle("hidden", !paused);
       for (const area of background) area.inert = paused || !running;
-      view.classList.toggle(
-        "orbit-ready",
-        running && !paused && cameraMode !== 2
-      );
-    }, setMode = function(next) {
+      const canOrbit = running && !paused && cameraMode !== 2;
+      $("look").disabled = cameraMode === 2;
+      if (!canOrbit) lookControls.hidePopover?.();
+      view.classList.toggle("orbit-ready", canOrbit);
+    }, switchRun = function(next) {
+      for (const object of run.effects.objects) object.visible = false;
+      run = runs[next] ??= createRun();
+      run.effects.resize(innerHeight);
+      for (const object of run.effects.objects) object.visible = true;
+      accumulator = 0;
+      endOrbit(true);
+      cameraSnap = true;
+      clearToast();
       mode = next;
-      document.body.classList.toggle("practice", next === "practice");
-      $("lessonStatus").classList.toggle("hidden", next !== "practice");
-      $("modeLabel").textContent = next === "practice" ? "B2 / PRACTICE CORNER" : "B2 / FREE SESSION";
-      $("scoreLabel").textContent = next === "practice" ? "PRACTICE SCORE" : "SESSION SCORE";
-      $("switchMode").textContent = next === "practice" ? "FREE SESSION" : "PRACTICE CORNER";
+      const practice = mode === "practice";
+      document.body.classList.toggle("practice", practice);
+      $("lessonStatus").classList.toggle("hidden", !practice);
+      $("modeLabel").textContent = practice ? "B2 / PRACTICE CORNER" : "B2 / FREE SESSION";
+      $("scoreLabel").textContent = practice ? "PRACTICE SCORE" : "SESSION SCORE";
+      $("switchMode").textContent = practice ? "FREE SESSION" : "PRACTICE CORNER";
+      paintLesson();
     }, begin = function(next = "free") {
       if (garageFailed || running && !paused && mode === next) return;
-      const changedMode = mode !== next;
-      setMode(next);
+      const opening = !running;
+      if (mode !== next) switchRun(next);
       running = true;
       paused = false;
       focusBeforePause = null;
-      if (changedMode) resetSession();
       clearInput();
       viewState();
       view.focus({ preventScroll: true });
-      sound.start().then((ok) => {
-        if (!ok && running && !paused)
-          toast("SOUND UNAVAILABLE \xB7 DRIVING IS READY");
-      });
+      void startAudio();
       lastTime = performance.now();
-      if (mode === "free") {
+      if (opening && mode === "free") {
         toast(
-          matchMedia("(pointer:coarse),(max-width:850px)").matches ? "TURN IN \xB7 TAP E-BRAKE \xB7 COUNTERSTEER" : "TURN IN \xB7 TAP SPACE \xB7 COUNTERSTEER",
+          matchMedia("(pointer: coarse)").matches ? "TURN IN \xB7 TAP E-BRAKE \xB7 COUNTERSTEER" : "TURN IN \xB7 TAP SPACE \xB7 COUNTERSTEER",
           3.5
         );
       }
@@ -4495,29 +4601,29 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       clearInput();
       endOrbit(true);
       viewState();
-      if (show) $("resume").focus({ preventScroll: true });
+      if (show) $("resume").focus();
       else {
-        if (running) void sound.start();
+        if (running) void startAudio();
         const restore = focusBeforePause;
         const destination = restore && restore !== document.body && !restore.closest("[inert], .hidden") ? restore : running ? view : $("start");
         destination.focus({ preventScroll: true });
         focusBeforePause = null;
       }
       lastTime = performance.now();
-    }, resetSession = function() {
-      physics.reset(spawn);
-      chain.reset();
-      lesson.reset();
-      sessionScore = elapsed = accumulator = wheelAngle = 0;
-      recentBank = null;
-      sceneDirty = hudDirty = true;
-      $("chain").style.opacity = "0";
-      $("chainValue").textContent = "0";
-      $("multiplier").textContent = "";
-      $("chainBar").style.width = "0%";
+    }, clearToast = function() {
       $("toast").style.opacity = "0";
+      $("toast").textContent = "";
       toastUntil = 0;
-      effects.reset();
+    }, resetSession = function() {
+      run.physics.reset(spawn);
+      run.chain.reset();
+      run.lesson.reset();
+      run.score = run.elapsed = run.wheelAngle = accumulator = 0;
+      run.bank = null;
+      sceneDirty = hudDirty = true;
+      $("chain").hidden = true;
+      clearToast();
+      run.effects.reset();
       clearInput();
       endOrbit(true);
       camHeading = spawn.heading;
@@ -4527,19 +4633,39 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       resetSession();
       if (paused) pause(false);
       if (mode === "free") toast("SESSION RESTARTED");
+    }, requestRestart = function() {
+      const stage = run.lesson.stage;
+      const practiceEnded = mode === "practice" && (stage === "complete" || stage === "contact" || stage.startsWith("missed"));
+      const hasScore = run.score > 0 || run.chain.points > 0;
+      if (!hasScore && (run.physics.distance === 0 || practiceEnded)) {
+        restart();
+        return;
+      }
+      lookControls.hidePopover?.();
+      pause(true);
+      restartDialog.returnValue = "";
+      restartDialog.showModal();
     }, cycleCamera = function() {
       cameraMode = (cameraMode + 1) % 3;
       endOrbit(true);
       cameraSnap = true;
       viewState();
       toast(["CHASE CAMERA", "WIDE CAMERA", "BONNET CAMERA"][cameraMode], 1.5);
+    }, pedalHeld = function(button) {
+      return pedalToggles.has(button) || [...pedalKeys.values()].includes(button) || [...touch.values()].includes(button);
+    }, updatePedal = function(button) {
+      button.classList.toggle("held", pedalHeld(button));
+      button.setAttribute("aria-pressed", String(pedalToggles.has(button)));
     }, suspendDriving = function() {
       clearInput();
       if (running && !paused) pause(true);
     }, input = function() {
-      const action = (name, ...codes) => Number(
-        codes.some((code) => keys.has(code)) || [...touch.values()].some((button) => button.dataset.control === name)
+      const held = new Set(
+        [...touch.values(), ...pedalKeys.values(), ...pedalToggles].map(
+          (button) => button.dataset.control
+        )
       );
+      const action = (name, ...codes) => Number(held.has(name) || codes.some((code) => keys.has(code)));
       return {
         throttle: action("throttle", "KeyW", "ArrowUp"),
         brake: action("brake", "KeyS", "ArrowDown"),
@@ -4549,34 +4675,39 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }, endOrbit = function(reset = false) {
       const id = orbit?.id;
       orbit = null;
+      orbitSelected = false;
       view.classList.remove("orbit-drag");
       if (id != null && view.hasPointerCapture(id))
         view.releasePointerCapture(id);
-      if (reset || reducedMotion.matches) orbitYaw = 0;
+      if (reset || reducedMotion.matches) {
+        orbitYaw = 0;
+        if (reducedMotion.matches) cameraSnap = true;
+      }
     }, paintLesson = function() {
       const element = $("lessonStatus");
-      if (element.textContent !== lessonCopy[lesson.stage])
-        element.textContent = lessonCopy[lesson.stage];
-    }, paintChain = function(now) {
-      const { points, multiplier, grace, scoring } = chain;
-      const bank = recentBank && now < recentBank.until ? recentBank.points : 0;
-      const displayBank = bank && points === 0;
-      const visible = displayBank || points > 0;
-      $("chain").style.opacity = visible ? "1" : "0";
-      if (!visible) return;
+      const text = lessonCopy[run.lesson.stage];
+      if (element.textContent !== text) element.textContent = text;
+    }, paintChain = function() {
+      const { points, multiplier, grace, scoring } = run.chain;
+      const bank = run.bank?.points ?? 0;
+      const displayBank = bank > 0 && points === 0;
+      const panel = $("chain");
+      panel.hidden = !(displayBank || points > 0);
+      if (panel.hidden) return;
       $("chainLabel").textContent = displayBank ? "CLEAN EXIT \xB7 BANKED" : scoring ? "SCORING DRIFT" : "RECOVER TO BANK";
       $("chainValue").textContent = displayBank ? "+" + bank.toLocaleString() : Math.floor(points).toLocaleString();
       $("multiplier").textContent = displayBank ? "" : "\xD7" + multiplier.toFixed(1);
       $("chainBar").style.width = Math.max(0, grace / LINK_SECONDS * 100) + "%";
     }, stepSession = function(controls, now) {
+      const { physics, chain, lesson, effects } = run;
       const dt = FIXED_STEP;
       physics.update(dt, controls, obstacles);
       chain.step(dt, physics, controls.handbrake);
       if (chain.banked) {
-        sessionScore += chain.banked;
-        recentBank = { points: chain.banked, until: now + 1300 };
-        if (mode === "free" && sessionScore > best) {
-          best = sessionScore;
+        run.score += chain.banked;
+        run.bank = { points: chain.banked, until: now + 1300 };
+        if (mode === "free" && run.score > best) {
+          best = run.score;
           try {
             localStorage.setItem("after-hours-best-v1", String(best));
           } catch (error) {
@@ -4584,14 +4715,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       if (chain.event === "contact" || chain.event === "contact-lost") {
-        recentBank = null;
+        run.bank = null;
         toast(
           chain.event === "contact-lost" ? "CONTACT \xB7 CHAIN LOST" : "CONTACT",
           1.4
         );
       }
       if (chain.event === "uncontrolled-lost" || chain.event === "unsettled" || chain.event === "too-short") {
-        recentBank = null;
+        run.bank = null;
         toast(
           chain.event === "too-short" ? "SLIDE TOO SHORT" : "EXIT UNSETTLED \xB7 CHAIN LOST",
           1.4
@@ -4599,8 +4730,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       if (mode === "practice") lesson.step(physics, chain);
       effects.step(dt, physics);
-      wheelAngle += physics.forwardSpeed / 0.322 * dt;
-      elapsed += dt;
+      run.wheelAngle += physics.forwardSpeed / 0.322 * dt;
+      run.elapsed += dt;
       simSteps++;
     }, cameraCollision = function(from, to) {
       let length = 1;
@@ -4629,12 +4760,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       to.x = clamp4(to.x, -36.9, 36.9);
       to.z = clamp4(to.z, -44.9, 44.9);
     }, updateVisuals = function(dt) {
+      const { physics, wheelAngle: wheelAngle2 } = run;
       car.group.position.set(physics.x, 0, physics.z);
       car.group.rotation.y = physics.heading;
       car.body.rotation.z = physics.roll;
       car.body.rotation.x = physics.pitch;
       for (const f of car.frontWheels) f.rotation.y = physics.steering;
-      for (const w of car.wheels) w.rotation.x = wheelAngle;
+      for (const w of car.wheels) w.rotation.x = wheelAngle2;
       if (car.tailLights.length)
         car.tailLights[0].material.emissiveIntensity = currentInput.brake ? 2 : 0.32;
       contact.position.set(physics.x, 0.016, physics.z);
@@ -4649,7 +4781,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       );
       camHeading += hd * (1 - Math.exp(-dt * (cameraMode === 2 ? 18 : 4.7)));
       if (cameraSnap) camHeading = physics.heading;
-      if (!orbit) orbitYaw *= Math.exp(-dt * 5);
+      if (!orbit && !orbitSelected) orbitYaw *= Math.exp(-dt * 5);
       const cameraHeading = camHeading + orbitYaw;
       const s = Math.sin(cameraHeading), c = Math.cos(cameraHeading), speed = physics.speed;
       if (cameraMode === 2) {
@@ -4676,13 +4808,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       camera.position.copy(camPosition);
       camera.lookAt(camTarget);
-      const wantFov = (innerWidth < 600 ? 70 : 59) + (cameraMode === 2 ? 6 : 0) + Math.min(5, speed * 0.15);
+      const wantFov = (innerWidth < 600 ? 70 : 59) + (cameraMode === 2 ? 6 : 0) + (reducedMotion.matches ? 0 : Math.min(5, speed * 0.15));
       camera.fov = snapThisFrame ? wantFov : camera.fov + (wantFov - camera.fov) * (1 - Math.exp(-dt * 3));
       camera.updateProjectionMatrix();
       const snapX = Math.round(physics.x * 32) / 32, snapZ = Math.round(physics.z * 32) / 32;
       sun.position.set(snapX - 14, 24, snapZ - 10);
       sun.target.position.set(snapX, 0, snapZ);
     }, drawMap = function() {
+      const { physics } = run;
       mg.clearRect(0, 0, 260, 266);
       mg.save();
       mg.translate(130, 133);
@@ -4711,13 +4844,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           slide.maxX - slide.minX,
           slide.maxZ - slide.minZ
         );
-        for (const [gate, color] of [
-          [entry, "#ffe1a4"],
-          [exit, "#d7f796"]
-        ]) {
-          mg.fillStyle = color;
-          mg.fillRect(gate.minX, gate.z - 0.5, gate.maxX - gate.minX, 1);
-        }
+        mg.fillStyle = "#ffe1a4";
+        mg.fillRect(entry.minX, entry.z - 0.5, entry.maxX - entry.minX, 1);
+        mg.strokeStyle = "#d7f796";
+        mg.lineWidth = 1;
+        mg.setLineDash([1.5, 1]);
+        mg.beginPath();
+        mg.moveTo(exit.minX, exit.z);
+        mg.lineTo(exit.maxX, exit.z);
+        mg.stroke();
+        mg.setLineDash([]);
       }
       mg.fillStyle = "#bdc6bf99";
       for (const o of obstacles) {
@@ -4737,28 +4873,33 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       mg.fill();
       mg.restore();
     }, hud = function(dt, now) {
-      if (toastUntil && now >= toastUntil) {
-        $("toast").style.opacity = "0";
-        toastUntil = 0;
-      }
+      if (toastUntil && now >= toastUntil) clearToast();
       hudClock += dt;
       if (!hudDirty && (paused || !running || hudClock < 0.05)) return;
       hudClock = 0;
       hudDirty = false;
+      const { physics, chain } = run;
       $("speed").textContent = String(Math.round(physics.speed * 3.6)).padStart(
         3,
         "0"
       );
-      $("gear").textContent = physics.speed < 0.45 && !currentInput.throttle ? "N" : physics.forwardSpeed < -0.25 ? "R" : physics.gear;
+      const gear = physics.speed < 0.45 && !currentInput.throttle ? "N" : physics.forwardSpeed < -0.25 ? "R" : String(physics.gear);
+      if ($("gear").textContent !== gear) {
+        $("gear").textContent = gear;
+        const gearLabel = gear === "N" ? "neutral" : gear === "R" ? "reverse" : gear;
+        $("gearReadout").setAttribute("aria-label", `Gear: ${gearLabel}`);
+      }
       $("slip").textContent = String(
         Math.round(Math.abs(physics.slipAngle) * 180 / Math.PI)
       ).padStart(2, "0") + "\xB0";
       $("gripLabel").textContent = chain.scoring ? "SCORING" : chain.recovering ? "RECOVER" : physics.skid > 0.22 ? "SLIDE" : "GRIP";
       $("gripLabel").style.color = physics.skid > 0.22 ? "#d7f796" : "#9eafb5";
-      $("tachValue").style.strokeDashoffset = String(
-        289 * (1 - clamp4((physics.rpm - 800) / 7600, 0, 1))
+      $("rpmValue").textContent = Math.round(physics.rpm);
+      $("tachTrack").style.setProperty(
+        "--rpm-fill",
+        `${clamp4(physics.rpm / 8500, 0, 1) * 100}%`
       );
-      $("score").textContent = String(sessionScore).padStart(6, "0");
+      $("score").textContent = String(run.score).padStart(6, "0");
       $("best").textContent = String(best).padStart(6, "0");
       drawMap();
     }, animate = function(now) {
@@ -4780,16 +4921,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       } else {
         accumulator = 0;
       }
-      sound.update(dt, physics, currentInput);
-      if (driving || hudDirty || recentBank && now >= recentBank.until) {
-        if (recentBank && now >= recentBank.until) recentBank = null;
+      sound.update(dt, run.physics, currentInput);
+      const bankExpired = run.bank !== null && now >= run.bank.until;
+      if (bankExpired) run.bank = null;
+      if (driving || hudDirty || bankExpired) {
         if (mode === "practice") paintLesson();
-        paintChain(now);
+        paintChain();
       }
       hud(dt, now);
       if (driving || sceneDirty) {
         updateVisuals(driving ? dt : 0);
-        effects.flush();
+        run.effects.flush();
         reflection.render();
         sceneDirty = false;
       }
@@ -4800,7 +4942,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       camera.aspect = innerWidth / innerHeight;
       camera.updateProjectionMatrix();
       reflection.resize(innerWidth, innerHeight);
-      effects.resize(innerHeight);
+      run.effects.resize(innerHeight);
       sceneDirty = hudDirty = true;
       cameraSnap = true;
     };
@@ -4815,13 +4957,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       headPool,
       sun,
       reflection,
-      effects
+      createDrivingEffects
     } = createGarageScene(THREE, view);
-    const physics = new DriftPhysics(spawn);
     const sound = new GarageAudio();
-    const chain = new DriftChain(), lesson = new CornerLesson();
+    const runs = { free: createRun() };
+    let run = runs.free;
     const neutral = { throttle: 0, brake: 0, steer: 0, handbrake: false };
-    const keys = /* @__PURE__ */ new Set(), touch = /* @__PURE__ */ new Map();
+    const keys = /* @__PURE__ */ new Set(), touch = /* @__PURE__ */ new Map(), pedalKeys = /* @__PURE__ */ new Map(), pedalToggles = /* @__PURE__ */ new Set();
+    const pedals = [...document.querySelectorAll("[data-control]")];
     const driveKeys = /* @__PURE__ */ new Set([
       "KeyW",
       "ArrowUp",
@@ -4835,10 +4978,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     ]);
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     let sceneDirty = true, hudDirty = true;
-    let running = false, paused = false, muted = false, cameraMode = 0, mode = "free";
-    let sessionScore = 0, best = 0, toastUntil = 0, recentBank = null, elapsed = 0;
+    let running = false, paused = false, muted = false, audioRequest = 0, cameraMode = 0, mode = "free";
+    let best = 0, toastUntil = 0;
     let currentInput = neutral, focusBeforePause = null;
-    let orbit = null, orbitYaw = 0;
+    let orbit = null, orbitSelected = false, orbitYaw = 0;
     let camHeading = spawn.heading;
     const camPosition = new THREE.Vector3(), camTarget = new THREE.Vector3();
     try {
@@ -4849,6 +4992,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     sound.setMuted(muted);
     muteUI();
+    async function startAudio() {
+      const request = ++audioRequest;
+      if (muted) {
+        $("audioStatus").textContent = "";
+        muteUI();
+        return;
+      }
+      const ok = await sound.start();
+      if (request !== audioRequest || garageFailed) return;
+      $("audioStatus").textContent = ok ? "" : "Sound unavailable. Pause and resume to retry.";
+      muteUI();
+    }
+    restartDialog.addEventListener("close", () => {
+      if (garageFailed) return;
+      if (restartDialog.returnValue === "restart") restart();
+      else pause(false);
+    });
     $("start").addEventListener("click", () => begin("free"));
     $("practiceStart").addEventListener("click", () => begin("practice"));
     $("switchMode").addEventListener(
@@ -4856,7 +5016,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       () => begin(mode === "free" ? "practice" : "free")
     );
     $("mute").addEventListener("click", toggleMute);
-    $("restart").addEventListener("click", restart);
+    $("restart").addEventListener("click", requestRestart);
     $("camera").addEventListener("click", cycleCamera);
     $("help").addEventListener("click", () => pause(true));
     $("closeModal").addEventListener("click", () => pause(false));
@@ -4866,26 +5026,41 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     );
     view.tabIndex = -1;
     viewState();
+    if (matchMedia("(pointer: coarse)").matches) {
+      const touchHelp = document.querySelector(".touch-help");
+      document.querySelector(".keyboard-controls").before(touchHelp);
+    }
     addEventListener("keydown", (event) => {
-      if (garageFailed) return;
+      if (garageFailed || restartDialog.open) return;
       const code = event.code;
       if (code === "Tab" && paused) {
-        const buttons = [...modal.querySelectorAll("button")];
-        const index = buttons.indexOf(document.activeElement);
-        if (index < 0 || (event.shiftKey ? index === 0 : index === buttons.length - 1)) {
+        const stops = [...modal.querySelectorAll("button, summary")];
+        const index = stops.indexOf(document.activeElement);
+        if (index < 0 || (event.shiftKey ? index === 0 : index === stops.length - 1)) {
           event.preventDefault();
-          buttons[event.shiftKey ? buttons.length - 1 : 0].focus();
+          stops[event.shiftKey ? stops.length - 1 : 0].focus();
         }
         return;
       }
       if (code === "Escape") {
+        if (lookControls.hidePopover && lookControls.matches(":popover-open"))
+          return;
         if (!event.repeat) pause(!paused);
         return;
       }
       const button = event.target.closest?.(
         "button, a[href], input, select, textarea"
       );
-      if (button && (code === "Space" || code === "Enter")) return;
+      if (button && (code === "Space" || code === "Enter" || code === "NumpadEnter")) {
+        if (running && !paused && button.dataset.control) {
+          event.preventDefault();
+          if (!event.repeat) {
+            pedalKeys.set(code, button);
+            updatePedal(button);
+          }
+        }
+        return;
+      }
       if (code === "Enter" && !running && !paused && !event.repeat) {
         begin();
         return;
@@ -4898,30 +5073,53 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       if (event.repeat) return;
       if (code === "KeyM") toggleMute();
-      if (code === "KeyR") restart();
+      if (code === "KeyR") requestRestart();
       if (code === "KeyC") cycleCamera();
     });
-    addEventListener("keyup", (event) => keys.delete(event.code));
-    for (const button of document.querySelectorAll("[data-control]")) {
+    addEventListener("keyup", (event) => {
+      keys.delete(event.code);
+      const pedal = pedalKeys.get(event.code);
+      if (pedalKeys.delete(event.code)) updatePedal(pedal);
+    });
+    for (const button of pedals) {
+      updatePedal(button);
       button.addEventListener("pointerdown", (event) => {
         if (!running || paused || event.button !== 0) return;
         event.preventDefault();
         button.setPointerCapture(event.pointerId);
         touch.set(event.pointerId, button);
-        button.classList.add("held");
+        updatePedal(button);
       });
       const release = (event) => {
         touch.delete(event.pointerId);
-        if (![...touch.values()].includes(button))
-          button.classList.remove("held");
+        updatePedal(button);
       };
       for (const action of ["pointerup", "pointercancel", "lostpointercapture"])
         button.addEventListener(action, release);
+      button.addEventListener("blur", () => {
+        for (const [code, pedal] of pedalKeys)
+          if (pedal === button) pedalKeys.delete(code);
+        updatePedal(button);
+      });
+      button.addEventListener("click", (event) => {
+        if (!running || paused || event.detail !== 0) return;
+        if (!pedalToggles.delete(button)) pedalToggles.add(button);
+        updatePedal(button);
+      });
     }
     addEventListener("blur", suspendDriving);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) suspendDriving();
     });
+    for (const button of lookControls.querySelectorAll("[data-look]")) {
+      button.addEventListener("click", () => {
+        if (!running || paused || cameraMode === 2) return;
+        const direction = { left: 1, center: 0, right: -1 }[button.dataset.look];
+        orbitYaw = direction ? clamp4(orbitYaw + direction * Math.PI / 4, -Math.PI, Math.PI) : 0;
+        orbitSelected = orbitYaw !== 0;
+        if (reducedMotion.matches) cameraSnap = true;
+      });
+    }
     view.addEventListener("pointerdown", (event) => {
       if (!running || paused || cameraMode === 2 || orbit || event.button !== 0 || event.pointerType !== "mouse")
         return;
@@ -4945,7 +5143,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const lessonCopy = {
       entry: "Approach the turn-in line at about 30 km/h.",
       slide: "Turn right into the marked zone and tap the handbrake.",
-      exit: "Countersteer and roll through the green exit.",
+      exit: "Countersteer and roll through Grip Exit.",
       complete: "Corner complete. Restart to practice again.",
       "missed-entry": "Turn-in line missed. Restart to retry.",
       "missed-slide": "Slide zone missed. Restart to retry.",
@@ -4958,6 +5156,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     let hudClock = 0;
     let lastTime = performance.now(), accumulator = 0, frames = 0, simSteps = 0, frameTimes = [];
     addEventListener("resize", resize);
+    reducedMotion.addEventListener("change", () => {
+      cameraSnap = sceneDirty = true;
+    });
     resize();
     updateVisuals(0);
     hud(0, performance.now());
@@ -4970,13 +5171,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     });
     window.__garage = {
       ready: true,
-      physics,
+      get physics() {
+        return run.physics;
+      },
       scene,
       camera,
       renderer,
       obstacles,
       sound,
       get state() {
+        const { physics, chain, lesson } = run;
         return {
           running,
           paused,
@@ -4985,12 +5189,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           orbitYaw,
           mode,
           lesson: lesson.stage,
-          sessionScore,
+          sessionScore: run.score,
           best,
           chain: chain.points,
           scoring: chain.scoring,
           recovering: chain.recovering,
-          elapsed,
+          elapsed: run.elapsed,
           frames,
           simSteps,
           input: { ...currentInput },

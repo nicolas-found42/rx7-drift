@@ -752,9 +752,12 @@ export function createGarageScene(THREE, view) {
   scene.add(headPool);
 
   const reflection = createRenderPass(THREE, renderer, scene, camera, W, L);
-  const effects = createTireEffects(THREE, scene, seed);
   reflection.hideInReflection(floor, practicePaint, contact, headPool);
-  reflection.hideInReflection(...effects.objects);
+  function createDrivingEffects() {
+    const effects = createTireEffects(THREE, scene, seed);
+    reflection.hideInReflection(...effects.objects);
+    return effects;
+  }
   return {
     renderer,
     scene,
@@ -766,6 +769,6 @@ export function createGarageScene(THREE, view) {
     headPool,
     sun,
     reflection,
-    effects,
+    createDrivingEffects,
   };
 }

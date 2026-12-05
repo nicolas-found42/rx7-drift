@@ -16,16 +16,20 @@ const $ = (id) => document.getElementById(id),
   clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const view = $("view"),
   modal = $("modal"),
-  welcome = $("welcome");
+  welcome = $("welcome"),
+  restartDialog = $("restartDialog"),
+  lookControls = $("lookControls");
 const background = [document.querySelector(".tools"), $("touch"), view];
 let garageFailed = false;
 function fail(title, message) {
   garageFailed = true;
-  for (const area of [...background, welcome, modal]) area.inert = true;
-  $("error").style.display = "block";
+  restartDialog.close();
+  lookControls.hidePopover?.();
+  for (const area of [view, $("hud"), welcome, modal]) area.inert = true;
   $("errorTitle").textContent = title;
   $("errorText").textContent = message;
-  $("reload").focus({ preventScroll: true });
+  $("error").hidden = false;
+  $("reload").focus();
 }
 $("reload").addEventListener("click", () => location.reload());
 try {
@@ -40,15 +44,29 @@ try {
     headPool,
     sun,
     reflection,
-    effects,
+    createDrivingEffects,
   } = createGarageScene(THREE, view);
-  const physics = new DriftPhysics(spawn);
   const sound = new GarageAudio();
-  const chain = new DriftChain(),
-    lesson = new CornerLesson();
+  function createRun() {
+    return {
+      physics: new DriftPhysics(spawn),
+      chain: new DriftChain(),
+      lesson: new CornerLesson(),
+      effects: createDrivingEffects(),
+      score: 0,
+      elapsed: 0,
+      wheelAngle: 0,
+      bank: null,
+    };
+  }
+  const runs = { free: createRun() };
+  let run = runs.free;
   const neutral = { throttle: 0, brake: 0, steer: 0, handbrake: false };
   const keys = new Set(),
-    touch = new Map();
+    touch = new Map(),
+    pedalKeys = new Map(),
+    pedalToggles = new Set();
+  const pedals = [...document.querySelectorAll("[data-control]")];
   const driveKeys = new Set([
     "KeyW",
     "ArrowUp",
@@ -66,16 +84,15 @@ try {
   let running = false,
     paused = false,
     muted = false,
+    audioRequest = 0,
     cameraMode = 0,
     mode = "free";
-  let sessionScore = 0,
-    best = 0,
-    toastUntil = 0,
-    recentBank = null,
-    elapsed = 0;
+  let best = 0,
+    toastUntil = 0;
   let currentInput = neutral,
     focusBeforePause = null;
   let orbit = null,
+    orbitSelected = false,
     orbitYaw = 0;
   let camHeading = spawn.heading;
   const camPosition = new THREE.Vector3(),
@@ -91,10 +108,10 @@ try {
   function clearInput() {
     keys.clear();
     touch.clear();
+    pedalKeys.clear();
+    pedalToggles.clear();
     currentInput = neutral;
-    document
-      .querySelectorAll(".touch-button.held")
-      .forEach((button) => button.classList.remove("held"));
+    for (const button of pedals) updatePedal(button);
   }
   function toast(text, seconds = 2) {
     $("toast").textContent = text;
@@ -102,21 +119,37 @@ try {
     $("toast").style.opacity = "1";
   }
   function muteUI() {
-    $("soundLabel").textContent = muted ? "MUTED" : "SOUND ON";
-    $("mute").setAttribute("aria-pressed", String(muted));
-    $("mute").setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+    $("mute").setAttribute("aria-pressed", String(!muted));
+    const unavailable = !!$("audioStatus").textContent;
+    $("mute").toggleAttribute("data-unavailable", unavailable);
     $("soundIcon")
       .querySelector(".waves")
       .setAttribute(
         "d",
-        muted ? "M17 9l5 6M22 9l-5 6" : "M16 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14",
+        muted || unavailable
+          ? "M17 9l5 6M22 9l-5 6"
+          : "M16 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14",
       );
   }
   muteUI();
+  async function startAudio() {
+    const request = ++audioRequest;
+    if (muted) {
+      $("audioStatus").textContent = "";
+      muteUI();
+      return;
+    }
+    const ok = await sound.start();
+    if (request !== audioRequest || garageFailed) return;
+    $("audioStatus").textContent = ok
+      ? ""
+      : "Sound unavailable. Pause and resume to retry.";
+    muteUI();
+  }
   function toggleMute() {
     muted = !muted;
     sound.setMuted(muted);
-    if (running && !paused) void sound.start();
+    if (running && !paused) void startAudio();
     try {
       localStorage.setItem("after-hours-muted-v1", muted ? "1" : "0");
     } catch (error) {}
@@ -129,41 +162,45 @@ try {
     welcome.classList.toggle("hidden", running || paused);
     modal.classList.toggle("hidden", !paused);
     for (const area of background) area.inert = paused || !running;
-    view.classList.toggle(
-      "orbit-ready",
-      running && !paused && cameraMode !== 2,
-    );
+    const canOrbit = running && !paused && cameraMode !== 2;
+    $("look").disabled = cameraMode === 2;
+    if (!canOrbit) lookControls.hidePopover?.();
+    view.classList.toggle("orbit-ready", canOrbit);
   }
-  function setMode(next) {
+  function switchRun(next) {
+    for (const object of run.effects.objects) object.visible = false;
+    run = runs[next] ??= createRun();
+    run.effects.resize(innerHeight);
+    for (const object of run.effects.objects) object.visible = true;
+    accumulator = 0;
+    endOrbit(true);
+    cameraSnap = true;
+    clearToast();
     mode = next;
-    document.body.classList.toggle("practice", next === "practice");
-    $("lessonStatus").classList.toggle("hidden", next !== "practice");
+    const practice = mode === "practice";
+    document.body.classList.toggle("practice", practice);
+    $("lessonStatus").classList.toggle("hidden", !practice);
     $("modeLabel").textContent =
-      next === "practice" ? "B2 / PRACTICE CORNER" : "B2 / FREE SESSION";
-    $("scoreLabel").textContent =
-      next === "practice" ? "PRACTICE SCORE" : "SESSION SCORE";
-    $("switchMode").textContent =
-      next === "practice" ? "FREE SESSION" : "PRACTICE CORNER";
+      practice ? "B2 / PRACTICE CORNER" : "B2 / FREE SESSION";
+    $("scoreLabel").textContent = practice ? "PRACTICE SCORE" : "SESSION SCORE";
+    $("switchMode").textContent = practice ? "FREE SESSION" : "PRACTICE CORNER";
+    paintLesson();
   }
   function begin(next = "free") {
     if (garageFailed || (running && !paused && mode === next)) return;
-    const changedMode = mode !== next;
-    setMode(next);
+    const opening = !running;
+    if (mode !== next) switchRun(next);
     running = true;
     paused = false;
     focusBeforePause = null;
-    if (changedMode) resetSession();
     clearInput();
     viewState();
     view.focus({ preventScroll: true });
-    sound.start().then((ok) => {
-      if (!ok && running && !paused)
-        toast("SOUND UNAVAILABLE · DRIVING IS READY");
-    });
+    void startAudio();
     lastTime = performance.now();
-    if (mode === "free") {
+    if (opening && mode === "free") {
       toast(
-        matchMedia("(pointer:coarse),(max-width:850px)").matches
+        matchMedia("(pointer: coarse)").matches
           ? "TURN IN · TAP E-BRAKE · COUNTERSTEER"
           : "TURN IN · TAP SPACE · COUNTERSTEER",
         3.5,
@@ -177,9 +214,9 @@ try {
     clearInput();
     endOrbit(true);
     viewState();
-    if (show) $("resume").focus({ preventScroll: true });
+    if (show) $("resume").focus();
     else {
-      if (running) void sound.start();
+      if (running) void startAudio();
       const restore = focusBeforePause;
       const destination =
         restore &&
@@ -194,20 +231,21 @@ try {
     }
     lastTime = performance.now();
   }
-  function resetSession() {
-    physics.reset(spawn);
-    chain.reset();
-    lesson.reset();
-    sessionScore = elapsed = accumulator = wheelAngle = 0;
-    recentBank = null;
-    sceneDirty = hudDirty = true;
-    $("chain").style.opacity = "0";
-    $("chainValue").textContent = "0";
-    $("multiplier").textContent = "";
-    $("chainBar").style.width = "0%";
+  function clearToast() {
     $("toast").style.opacity = "0";
+    $("toast").textContent = "";
     toastUntil = 0;
-    effects.reset();
+  }
+  function resetSession() {
+    run.physics.reset(spawn);
+    run.chain.reset();
+    run.lesson.reset();
+    run.score = run.elapsed = run.wheelAngle = accumulator = 0;
+    run.bank = null;
+    sceneDirty = hudDirty = true;
+    $("chain").hidden = true;
+    clearToast();
+    run.effects.reset();
     clearInput();
     endOrbit(true);
     camHeading = spawn.heading;
@@ -219,6 +257,28 @@ try {
     if (paused) pause(false);
     if (mode === "free") toast("SESSION RESTARTED");
   }
+  function requestRestart() {
+    const stage = run.lesson.stage;
+    const practiceEnded =
+      mode === "practice" &&
+      (stage === "complete" ||
+        stage === "contact" ||
+        stage.startsWith("missed"));
+    const hasScore = run.score > 0 || run.chain.points > 0;
+    if (!hasScore && (run.physics.distance === 0 || practiceEnded)) {
+      restart();
+      return;
+    }
+    lookControls.hidePopover?.();
+    pause(true);
+    restartDialog.returnValue = "";
+    restartDialog.showModal();
+  }
+  restartDialog.addEventListener("close", () => {
+    if (garageFailed) return;
+    if (restartDialog.returnValue === "restart") restart();
+    else pause(false);
+  });
   function cycleCamera() {
     cameraMode = (cameraMode + 1) % 3;
     endOrbit(true);
@@ -232,7 +292,7 @@ try {
     begin(mode === "free" ? "practice" : "free"),
   );
   $("mute").addEventListener("click", toggleMute);
-  $("restart").addEventListener("click", restart);
+  $("restart").addEventListener("click", requestRestart);
   $("camera").addEventListener("click", cycleCamera);
   $("help").addEventListener("click", () => pause(true));
   $("closeModal").addEventListener("click", () => pause(false));
@@ -241,30 +301,48 @@ try {
   );
   view.tabIndex = -1;
   viewState();
+  if (matchMedia("(pointer: coarse)").matches) {
+    const touchHelp = document.querySelector(".touch-help");
+    document.querySelector(".keyboard-controls").before(touchHelp);
+  }
 
   addEventListener("keydown", (event) => {
-    if (garageFailed) return;
+    if (garageFailed || restartDialog.open) return;
     const code = event.code;
     if (code === "Tab" && paused) {
-      const buttons = [...modal.querySelectorAll("button")];
-      const index = buttons.indexOf(document.activeElement);
+      const stops = [...modal.querySelectorAll("button, summary")];
+      const index = stops.indexOf(document.activeElement);
       if (
         index < 0 ||
-        (event.shiftKey ? index === 0 : index === buttons.length - 1)
+        (event.shiftKey ? index === 0 : index === stops.length - 1)
       ) {
         event.preventDefault();
-        buttons[event.shiftKey ? buttons.length - 1 : 0].focus();
+        stops[event.shiftKey ? stops.length - 1 : 0].focus();
       }
       return;
     }
     if (code === "Escape") {
+      if (lookControls.hidePopover && lookControls.matches(":popover-open"))
+        return;
       if (!event.repeat) pause(!paused);
       return;
     }
     const button = event.target.closest?.(
       "button, a[href], input, select, textarea",
     );
-    if (button && (code === "Space" || code === "Enter")) return;
+    if (
+      button &&
+      (code === "Space" || code === "Enter" || code === "NumpadEnter")
+    ) {
+      if (running && !paused && button.dataset.control) {
+        event.preventDefault();
+        if (!event.repeat) {
+          pedalKeys.set(code, button);
+          updatePedal(button);
+        }
+      }
+      return;
+    }
     if (code === "Enter" && !running && !paused && !event.repeat) {
       begin();
       return;
@@ -277,25 +355,51 @@ try {
     }
     if (event.repeat) return;
     if (code === "KeyM") toggleMute();
-    if (code === "KeyR") restart();
+    if (code === "KeyR") requestRestart();
     if (code === "KeyC") cycleCamera();
   });
-  addEventListener("keyup", (event) => keys.delete(event.code));
-  for (const button of document.querySelectorAll("[data-control]")) {
+  addEventListener("keyup", (event) => {
+    keys.delete(event.code);
+    const pedal = pedalKeys.get(event.code);
+    if (pedalKeys.delete(event.code)) updatePedal(pedal);
+  });
+  function pedalHeld(button) {
+    return (
+      pedalToggles.has(button) ||
+      [...pedalKeys.values()].includes(button) ||
+      [...touch.values()].includes(button)
+    );
+  }
+  function updatePedal(button) {
+    button.classList.toggle("held", pedalHeld(button));
+    button.setAttribute("aria-pressed", String(pedalToggles.has(button)));
+  }
+  for (const button of pedals) {
+    updatePedal(button);
     button.addEventListener("pointerdown", (event) => {
       if (!running || paused || event.button !== 0) return;
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
       touch.set(event.pointerId, button);
-      button.classList.add("held");
+      updatePedal(button);
     });
     const release = (event) => {
       touch.delete(event.pointerId);
-      if (![...touch.values()].includes(button))
-        button.classList.remove("held");
+      updatePedal(button);
     };
     for (const action of ["pointerup", "pointercancel", "lostpointercapture"])
       button.addEventListener(action, release);
+    button.addEventListener("blur", () => {
+      for (const [code, pedal] of pedalKeys)
+        if (pedal === button) pedalKeys.delete(code);
+      updatePedal(button);
+    });
+    button.addEventListener("click", (event) => {
+      // Assistive technologies invoke buttons without a physical press.
+      if (!running || paused || event.detail !== 0) return;
+      if (!pedalToggles.delete(button)) pedalToggles.add(button);
+      updatePedal(button);
+    });
   }
   function suspendDriving() {
     clearInput();
@@ -306,11 +410,13 @@ try {
     if (document.hidden) suspendDriving();
   });
   function input() {
+    const held = new Set(
+      [...touch.values(), ...pedalKeys.values(), ...pedalToggles].map(
+        (button) => button.dataset.control,
+      ),
+    );
     const action = (name, ...codes) =>
-      Number(
-        codes.some((code) => keys.has(code)) ||
-          [...touch.values()].some((button) => button.dataset.control === name),
-      );
+      Number(held.has(name) || codes.some((code) => keys.has(code)));
     return {
       throttle: action("throttle", "KeyW", "ArrowUp"),
       brake: action("brake", "KeyS", "ArrowDown"),
@@ -324,10 +430,25 @@ try {
   function endOrbit(reset = false) {
     const id = orbit?.id;
     orbit = null;
+    orbitSelected = false;
     view.classList.remove("orbit-drag");
     if (id != null && view.hasPointerCapture(id))
       view.releasePointerCapture(id);
-    if (reset || reducedMotion.matches) orbitYaw = 0;
+    if (reset || reducedMotion.matches) {
+      orbitYaw = 0;
+      if (reducedMotion.matches) cameraSnap = true;
+    }
+  }
+  for (const button of lookControls.querySelectorAll("[data-look]")) {
+    button.addEventListener("click", () => {
+      if (!running || paused || cameraMode === 2) return;
+      const direction = { left: 1, center: 0, right: -1 }[button.dataset.look];
+      orbitYaw = direction
+        ? clamp(orbitYaw + (direction * Math.PI) / 4, -Math.PI, Math.PI)
+        : 0;
+      orbitSelected = orbitYaw !== 0;
+      if (reducedMotion.matches) cameraSnap = true;
+    });
   }
   view.addEventListener("pointerdown", (event) => {
     if (
@@ -360,7 +481,7 @@ try {
   const lessonCopy = {
     entry: "Approach the turn-in line at about 30 km/h.",
     slide: "Turn right into the marked zone and tap the handbrake.",
-    exit: "Countersteer and roll through the green exit.",
+    exit: "Countersteer and roll through Grip Exit.",
     complete: "Corner complete. Restart to practice again.",
     "missed-entry": "Turn-in line missed. Restart to retry.",
     "missed-slide": "Slide zone missed. Restart to retry.",
@@ -369,16 +490,16 @@ try {
   };
   function paintLesson() {
     const element = $("lessonStatus");
-    if (element.textContent !== lessonCopy[lesson.stage])
-      element.textContent = lessonCopy[lesson.stage];
+    const text = lessonCopy[run.lesson.stage];
+    if (element.textContent !== text) element.textContent = text;
   }
-  function paintChain(now) {
-    const { points, multiplier, grace, scoring } = chain;
-    const bank = recentBank && now < recentBank.until ? recentBank.points : 0;
-    const displayBank = bank && points === 0;
-    const visible = displayBank || points > 0;
-    $("chain").style.opacity = visible ? "1" : "0";
-    if (!visible) return;
+  function paintChain() {
+    const { points, multiplier, grace, scoring } = run.chain;
+    const bank = run.bank?.points ?? 0;
+    const displayBank = bank > 0 && points === 0;
+    const panel = $("chain");
+    panel.hidden = !(displayBank || points > 0);
+    if (panel.hidden) return;
     $("chainLabel").textContent = displayBank
       ? "CLEAN EXIT · BANKED"
       : scoring
@@ -393,21 +514,22 @@ try {
     $("chainBar").style.width = Math.max(0, (grace / LINK_SECONDS) * 100) + "%";
   }
   function stepSession(controls, now) {
+    const { physics, chain, lesson, effects } = run;
     const dt = FIXED_STEP;
     physics.update(dt, controls, obstacles);
     chain.step(dt, physics, controls.handbrake);
     if (chain.banked) {
-      sessionScore += chain.banked;
-      recentBank = { points: chain.banked, until: now + 1300 };
-      if (mode === "free" && sessionScore > best) {
-        best = sessionScore;
+      run.score += chain.banked;
+      run.bank = { points: chain.banked, until: now + 1300 };
+      if (mode === "free" && run.score > best) {
+        best = run.score;
         try {
           localStorage.setItem("after-hours-best-v1", String(best));
         } catch (error) {}
       }
     }
     if (chain.event === "contact" || chain.event === "contact-lost") {
-      recentBank = null;
+      run.bank = null;
       toast(
         chain.event === "contact-lost" ? "CONTACT · CHAIN LOST" : "CONTACT",
         1.4,
@@ -418,7 +540,7 @@ try {
       chain.event === "unsettled" ||
       chain.event === "too-short"
     ) {
-      recentBank = null;
+      run.bank = null;
       toast(
         chain.event === "too-short"
           ? "SLIDE TOO SHORT"
@@ -428,8 +550,8 @@ try {
     }
     if (mode === "practice") lesson.step(physics, chain);
     effects.step(dt, physics);
-    wheelAngle += (physics.forwardSpeed / 0.322) * dt;
-    elapsed += dt;
+    run.wheelAngle += (physics.forwardSpeed / 0.322) * dt;
+    run.elapsed += dt;
     simSteps++;
   }
 
@@ -471,6 +593,7 @@ try {
     to.z = clamp(to.z, -44.9, 44.9);
   }
   function updateVisuals(dt) {
+    const { physics, wheelAngle } = run;
     car.group.position.set(physics.x, 0, physics.z);
     car.group.rotation.y = physics.heading;
     car.body.rotation.z = physics.roll;
@@ -494,7 +617,7 @@ try {
     );
     camHeading += hd * (1 - Math.exp(-dt * (cameraMode === 2 ? 18 : 4.7)));
     if (cameraSnap) camHeading = physics.heading;
-    if (!orbit) orbitYaw *= Math.exp(-dt * 5);
+    if (!orbit && !orbitSelected) orbitYaw *= Math.exp(-dt * 5);
     const cameraHeading = camHeading + orbitYaw;
     const s = Math.sin(cameraHeading),
       c = Math.cos(cameraHeading),
@@ -527,7 +650,7 @@ try {
     const wantFov =
       (innerWidth < 600 ? 70 : 59) +
       (cameraMode === 2 ? 6 : 0) +
-      Math.min(5, speed * 0.15);
+      (reducedMotion.matches ? 0 : Math.min(5, speed * 0.15));
     camera.fov = snapThisFrame
       ? wantFov
       : camera.fov + (wantFov - camera.fov) * (1 - Math.exp(-dt * 3));
@@ -540,6 +663,7 @@ try {
   }
   const mg = $("map").getContext("2d");
   function drawMap() {
+    const { physics } = run;
     mg.clearRect(0, 0, 260, 266);
     mg.save();
     mg.translate(130, 133);
@@ -570,13 +694,16 @@ try {
         slide.maxX - slide.minX,
         slide.maxZ - slide.minZ,
       );
-      for (const [gate, color] of [
-        [entry, "#ffe1a4"],
-        [exit, "#d7f796"],
-      ]) {
-        mg.fillStyle = color;
-        mg.fillRect(gate.minX, gate.z - 0.5, gate.maxX - gate.minX, 1);
-      }
+      mg.fillStyle = "#ffe1a4";
+      mg.fillRect(entry.minX, entry.z - 0.5, entry.maxX - entry.minX, 1);
+      mg.strokeStyle = "#d7f796";
+      mg.lineWidth = 1;
+      mg.setLineDash([1.5, 1]);
+      mg.beginPath();
+      mg.moveTo(exit.minX, exit.z);
+      mg.lineTo(exit.maxX, exit.z);
+      mg.stroke();
+      mg.setLineDash([]);
     }
     mg.fillStyle = "#bdc6bf99";
     for (const o of obstacles) {
@@ -598,24 +725,27 @@ try {
   }
   let hudClock = 0;
   function hud(dt, now) {
-    if (toastUntil && now >= toastUntil) {
-      $("toast").style.opacity = "0";
-      toastUntil = 0;
-    }
+    if (toastUntil && now >= toastUntil) clearToast();
     hudClock += dt;
     if (!hudDirty && (paused || !running || hudClock < 0.05)) return;
     hudClock = 0;
     hudDirty = false;
+    const { physics, chain } = run;
     $("speed").textContent = String(Math.round(physics.speed * 3.6)).padStart(
       3,
       "0",
     );
-    $("gear").textContent =
+    const gear =
       physics.speed < 0.45 && !currentInput.throttle
         ? "N"
         : physics.forwardSpeed < -0.25
           ? "R"
-          : physics.gear;
+          : String(physics.gear);
+    if ($("gear").textContent !== gear) {
+      $("gear").textContent = gear;
+      const gearLabel = gear === "N" ? "neutral" : gear === "R" ? "reverse" : gear;
+      $("gearReadout").setAttribute("aria-label", `Gear: ${gearLabel}`);
+    }
     $("slip").textContent =
       String(
         Math.round((Math.abs(physics.slipAngle) * 180) / Math.PI),
@@ -628,10 +758,12 @@ try {
           ? "SLIDE"
           : "GRIP";
     $("gripLabel").style.color = physics.skid > 0.22 ? "#d7f796" : "#9eafb5";
-    $("tachValue").style.strokeDashoffset = String(
-      289 * (1 - clamp((physics.rpm - 800) / 7600, 0, 1)),
+    $("rpmValue").textContent = Math.round(physics.rpm);
+    $("tachTrack").style.setProperty(
+      "--rpm-fill",
+      `${clamp(physics.rpm / 8500, 0, 1) * 100}%`,
     );
-    $("score").textContent = String(sessionScore).padStart(6, "0");
+    $("score").textContent = String(run.score).padStart(6, "0");
     $("best").textContent = String(best).padStart(6, "0");
     drawMap();
   }
@@ -661,16 +793,17 @@ try {
       accumulator = 0;
     }
 
-    sound.update(dt, physics, currentInput);
-    if (driving || hudDirty || (recentBank && now >= recentBank.until)) {
-      if (recentBank && now >= recentBank.until) recentBank = null;
+    sound.update(dt, run.physics, currentInput);
+    const bankExpired = run.bank !== null && now >= run.bank.until;
+    if (bankExpired) run.bank = null;
+    if (driving || hudDirty || bankExpired) {
       if (mode === "practice") paintLesson();
-      paintChain(now);
+      paintChain();
     }
     hud(dt, now);
     if (driving || sceneDirty) {
       updateVisuals(driving ? dt : 0);
-      effects.flush();
+      run.effects.flush();
       reflection.render();
       sceneDirty = false;
     }
@@ -682,11 +815,14 @@ try {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     reflection.resize(innerWidth, innerHeight);
-    effects.resize(innerHeight);
+    run.effects.resize(innerHeight);
     sceneDirty = hudDirty = true;
     cameraSnap = true;
   }
   addEventListener("resize", resize);
+  reducedMotion.addEventListener("change", () => {
+    cameraSnap = sceneDirty = true;
+  });
   resize();
   updateVisuals(0);
   hud(0, performance.now());
@@ -700,13 +836,16 @@ try {
   // Regression probes use the same keyboard and animation loop as the game.
   window.__garage = {
     ready: true,
-    physics,
+    get physics() {
+      return run.physics;
+    },
     scene,
     camera,
     renderer,
     obstacles,
     sound,
     get state() {
+      const { physics, chain, lesson } = run;
       return {
         running,
         paused,
@@ -715,12 +854,12 @@ try {
         orbitYaw,
         mode,
         lesson: lesson.stage,
-        sessionScore,
+        sessionScore: run.score,
         best,
         chain: chain.points,
         scoring: chain.scoring,
         recovering: chain.recovering,
-        elapsed,
+        elapsed: run.elapsed,
         frames,
         simSteps,
         input: { ...currentInput },

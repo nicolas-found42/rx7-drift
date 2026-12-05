@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#101518" />
     <title>After Hours — Tokyo Drift Garage</title>
@@ -14,264 +14,367 @@
   </head>
 
   <body>
-    <canvas
-      id="view"
-      aria-label="Three dimensional Tokyo parking garage drifting game"
-    ></canvas>
-    <div id="vignette"></div>
-    <div id="hud">
-      <header class="top">
-        <div class="identity">
-          <div class="logo">AH</div>
-          <div>
-            <div class="brand">AFTER HOURS</div>
-            <div class="location">
-              <span class="dot"></span>TOKYO · 02:17 AM
+    <main id="garage" aria-label="After Hours garage">
+      <canvas
+        id="view"
+        aria-label="Three dimensional Tokyo parking garage drifting game"
+      ></canvas>
+      <div id="vignette"></div>
+      <div id="hud">
+        <div class="hud-top">
+          <header class="top">
+            <div class="identity">
+              <div class="logo">AH</div>
+              <div>
+                <div class="brand">AFTER HOURS</div>
+                <div class="location">
+                  <span class="dot"></span>TOKYO · 02:17 AM
+                </div>
+              </div>
+            </div>
+            <div class="tools">
+              <button
+                class="tool"
+                id="mute"
+                title="Sound (M)"
+                aria-label="Sound"
+                aria-describedby="audioStatus"
+                aria-keyshortcuts="M"
+                aria-pressed="true"
+              >
+                <svg
+                  id="soundIcon"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path d="M4 9h4l5-4v14l-5-4H4z" />
+                  <path
+                    class="waves"
+                    d="M16 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14"
+                  /></svg
+                ><span class="label">SOUND</span
+                ><span class="key" aria-hidden="true">M</span>
+              </button>
+              <button
+                class="tool"
+                id="camera"
+                title="Change camera (C)"
+                aria-label="Camera"
+                aria-keyshortcuts="C"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <rect x="3" y="7" width="18" height="13" rx="2" />
+                  <circle cx="12" cy="13.5" r="3.5" />
+                  <path d="M7 7l2-3h6l2 3" /></svg
+                ><span class="label">CAMERA</span
+                ><span class="key" aria-hidden="true">C</span>
+              </button>
+              <button
+                class="tool"
+                id="look"
+                popovertarget="lookControls"
+                title="Look around"
+                aria-label="Look around"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+                  <circle cx="12" cy="12" r="2.5" />
+                </svg>
+              </button>
+              <div
+                id="lookControls"
+                popover
+                role="group"
+                aria-label="Look around"
+              >
+                <button class="secondary" data-look="left">Look left</button>
+                <button class="secondary" data-look="center">
+                  Center view
+                </button>
+                <button class="secondary" data-look="right">Look right</button>
+              </div>
+              <button
+                class="tool"
+                id="restart"
+                title="Restart session (R)"
+                aria-label="Restart"
+                aria-keyshortcuts="R"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path d="M5 9a8 8 0 1 1-.5 6M4 4v6h6" /></svg
+                ><span class="label">RESTART</span
+                ><span class="key" aria-hidden="true">R</span>
+              </button>
+              <button
+                class="tool"
+                id="help"
+                title="Controls / pause (Esc)"
+                aria-label="Controls and pause"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4M12 16v1" />
+                </svg>
+              </button>
+            </div>
+          </header>
+          <div class="score-row">
+            <section class="session" aria-label="Scores">
+              <div>
+                <div class="eyebrow" id="scoreLabel">SESSION SCORE</div>
+                <div class="score" id="score">000000</div>
+              </div>
+              <div>
+                <div class="eyebrow">PERSONAL BEST</div>
+                <div class="best" id="best">000000</div>
+              </div>
+            </section>
+            <div class="garage-label">
+              <strong>SHUTO PARKING</strong
+              ><span id="modeLabel">B2 / FREE SESSION</span>
             </div>
           </div>
+          <div class="feedback">
+            <p id="lessonStatus" class="hidden" role="status"></p>
+            <div id="chain" hidden>
+              <div class="chain-label" id="chainLabel"></div>
+              <div class="chain-value">
+                <b id="chainValue"></b><span id="multiplier"></span>
+              </div>
+              <div class="chain-bar"><i id="chainBar"></i></div>
+            </div>
+            <div id="toast" role="status"></div>
+            <p id="audioStatus" role="status"></p>
+          </div>
         </div>
-        <div class="tools">
-          <button
-            class="tool"
-            id="mute"
-            title="Mute / unmute (M)"
-            aria-label="Mute sound"
-            aria-pressed="false"
-          >
-            <svg
-              id="soundIcon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <path d="M4 9h4l5-4v14l-5-4H4z" />
-              <path
-                class="waves"
-                d="M16 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14"
-              /></svg
-            ><span class="label" id="soundLabel">SOUND ON</span
-            ><span class="key">M</span>
-          </button>
-          <button
-            class="tool"
-            id="camera"
-            title="Change camera (C)"
-            aria-label="Change camera"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <rect x="3" y="7" width="18" height="13" rx="2" />
-              <circle cx="12" cy="13.5" r="3.5" />
-              <path d="M7 7l2-3h6l2 3" /></svg
-            ><span class="label">CAMERA</span><span class="key">C</span>
-          </button>
-          <button
-            class="tool"
-            id="restart"
-            title="Restart session (R)"
-            aria-label="Restart session"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <path d="M5 9a8 8 0 1 1-.5 6M4 4v6h6" /></svg
-            ><span class="label">RESTART</span><span class="key">R</span>
-          </button>
-          <button
-            class="tool"
-            id="help"
-            title="Controls / pause (Esc)"
-            aria-label="Controls and pause"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4M12 16v1" />
-            </svg>
-          </button>
+        <div id="mapBox">
+          <div class="map-title">B2 <span>LIVE</span></div>
+          <canvas
+            id="map"
+            role="img"
+            aria-label="Garage map and car position"
+            width="260"
+            height="266"
+          ></canvas>
+          <div class="map-legend">
+            <span>Turn in</span><span>Grip exit</span>
+          </div>
+          <div class="map-caption">N ↑</div>
         </div>
-      </header>
-      <section class="session">
-        <div>
-          <div class="eyebrow" id="scoreLabel">SESSION SCORE</div>
-          <div class="score" id="score">000000</div>
-        </div>
-        <div>
-          <div class="eyebrow">PERSONAL BEST</div>
-          <div class="best" id="best">000000</div>
-        </div>
-      </section>
-      <div class="garage-label">
-        <strong>SHUTO PARKING</strong
-        ><span id="modeLabel">B2 / FREE SESSION</span>
-      </div>
-      <p id="lessonStatus" class="hidden" role="status"></p>
-      <div id="chain">
-        <div class="chain-label" id="chainLabel">HOLD THE SLIDE</div>
-        <div class="chain-value">
-          <b id="chainValue">0</b><span id="multiplier">×1.0</span>
-        </div>
-        <div class="chain-bar"><i id="chainBar"></i></div>
-      </div>
-      <div id="toast" role="status"></div>
-      <div id="mapBox">
-        <div class="map-title">B2 <span>LIVE</span></div>
-        <canvas id="map" width="260" height="266"></canvas>
-        <div class="map-caption">N ↑</div>
-      </div>
-      <div class="car-label">
-        <i class="stripe"></i>
-        <div>
-          <div class="car-name">MAZDA RX-7</div>
-          <div class="car-spec">FD3S · TWIN ROTOR · RWD</div>
-        </div>
-      </div>
-      <div class="footer-help">
-        <span><kbd>W A S D</kbd> DRIVE</span
-        ><span><kbd>SPACE</kbd> HANDBRAKE</span
-        ><span><kbd>ESC</kbd> PAUSE</span>
-      </div>
-      <div id="dash">
-        <svg class="tach" viewBox="0 0 218 166">
-          <path class="base" d="M25 132A82 82 0 1 1 190 132" />
-          <path class="redline" d="M169 50A82 82 0 0 1 190 132" />
-          <path class="value" id="tachValue" d="M25 132A82 82 0 1 1 190 132" />
-        </svg>
-        <div class="rpm">RPM × 1000</div>
-        <div class="dash-inner">
-          <div class="gear" id="gear">N</div>
+        <div class="car-label">
+          <i class="stripe"></i>
           <div>
-            <div class="speed" id="speed">000</div>
-            <div class="unit">KM / H</div>
+            <div class="car-name">MAZDA RX-7</div>
+            <div class="car-spec">FD3S · TWIN ROTOR · RWD</div>
           </div>
         </div>
-        <div class="slip">
-          SLIP <b id="slip">00°</b> &nbsp; · &nbsp;
-          <span id="gripLabel">GRIP</span>
+        <div class="footer-help">
+          <span><kbd>W A S D</kbd> DRIVE</span
+          ><span><kbd>SPACE</kbd> HANDBRAKE</span
+          ><span><kbd>ESC</kbd> PAUSE</span>
+        </div>
+        <div id="dash" role="group" aria-label="Driving instruments">
+          <div class="tach">
+            <div class="rpm">
+              <span>RPM</span>
+              <span id="rpmValue">950</span>
+            </div>
+            <div id="tachTrack" class="tach-track" aria-hidden="true"></div>
+          </div>
+          <div class="dash-inner">
+            <div class="speed-readout">
+              <span class="speed" id="speed">000</span>
+              <span class="unit">km/h</span>
+            </div>
+            <div
+              class="gear-readout"
+              id="gearReadout"
+              role="group"
+              aria-label="Gear: neutral"
+            >
+              <span class="gear" id="gear" aria-hidden="true">N</span>
+              <span class="gear-label" aria-hidden="true">GEAR</span>
+            </div>
+          </div>
+          <div class="slip">
+            <span>SLIP <b id="slip">00°</b></span>
+            <span id="gripLabel">GRIP</span>
+          </div>
+        </div>
+        <div id="touch" role="group" aria-label="Driving controls">
+          <div class="touch-set">
+            <button
+              class="touch-button"
+              data-control="left"
+              aria-label="Steer left"
+            >
+              ‹</button
+            ><button
+              class="touch-button"
+              data-control="right"
+              aria-label="Steer right"
+            >
+              ›
+            </button>
+          </div>
+          <div class="touch-set touch-pedals">
+            <button
+              class="touch-button hand"
+              data-control="handbrake"
+              aria-label="E-brake"
+            >
+              E-BRAKE</button
+            ><button
+              class="touch-button brake"
+              data-control="brake"
+              aria-label="Brake and reverse"
+            >
+              BRAKE</button
+            ><button
+              class="touch-button gas"
+              data-control="throttle"
+              aria-label="Gas"
+            >
+              GAS
+            </button>
+          </div>
         </div>
       </div>
-      <div id="touch" aria-label="Touch driving controls">
-        <div class="touch-set">
-          <button
-            class="touch-button"
-            data-control="left"
-            aria-label="Steer left"
-          >
-            ‹</button
-          ><button
-            class="touch-button"
-            data-control="right"
-            aria-label="Steer right"
-          >
-            ›
-          </button>
-        </div>
-        <div class="touch-set touch-pedals">
-          <button
-            class="touch-button hand"
-            data-control="handbrake"
-            aria-label="Handbrake"
-          >
-            E-BRAKE</button
-          ><button
-            class="touch-button brake"
-            data-control="brake"
-            aria-label="Brake and reverse"
-          >
-            BRAKE</button
-          ><button
-            class="touch-button gas"
-            data-control="throttle"
-            aria-label="Accelerate"
-          >
-            GAS
-          </button>
-        </div>
-      </div>
-    </div>
-    <section id="welcome">
-      <h1 class="welcome-title">MAKE THE NIGHT YOURS.</h1>
-      <p class="caption">THE CITY SLEEPS. YOU DON'T.</p>
-      <p class="welcome-copy">
-        Find your line. Tap the handbrake to break traction, then countersteer
-        and feed in the throttle.
-      </p>
-      <button id="start" class="primary">
-        ENTER THE GARAGE <small>↵</small></button
-      ><button id="practiceStart" class="secondary">PRACTICE CORNER</button>
-    </section>
-    <div
-      id="modal"
-      class="hidden"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Game paused and controls"
-    >
-      <div class="modal-card">
-        <button id="closeModal" class="close" aria-label="Close controls">
-          ×
-        </button>
-        <h2>GARAGE PAUSED.</h2>
-        <p class="caption">TAKE A BREATH</p>
-        <div class="pause-actions">
-          <button id="resume" class="primary">RESUME</button
-          ><button id="switchMode" class="secondary">PRACTICE CORNER</button>
-        </div>
-        <div class="keyboard-controls">
-          <div class="control-row"><span>Accelerate</span><kbd>W / ↑</kbd></div>
-          <div class="control-row"><span>Steer</span><kbd>A D / ← →</kbd></div>
-          <div class="control-row">
-            <span>Brake / hold to reverse</span><kbd>S / ↓</kbd>
-          </div>
-          <div class="control-row"><span>Handbrake</span><kbd>SPACE</kbd></div>
-          <div class="control-row">
-            <span>Camera / sound / restart</span><kbd>C / M / R</kbd>
-          </div>
-        </div>
-        <div class="touch-help">
-          <div class="control-row">
-            <span>Accelerate</span><kbd>HOLD GAS</kbd>
-          </div>
-          <div class="control-row">
-            <span>Steer while accelerating</span><kbd>HOLD ‹ / › + GAS</kbd>
-          </div>
-          <div class="control-row">
-            <span>Brake / hold to reverse</span><kbd>BRAKE</kbd>
-          </div>
-          <div class="control-row">
-            <span>Start a slide</span><kbd>TAP E-BRAKE</kbd>
-          </div>
-        </div>
-        <p class="tip">
-          Build speed, turn in, then briefly tap the handbrake. Steer against
-          the slide and modulate the throttle to carry it. Regain grip to bank
-          the chain. Drag the driving view to look around the car.
+      <section id="welcome">
+        <h1 class="welcome-title">MAKE THE NIGHT YOURS.</h1>
+        <p class="caption">THE CITY SLEEPS. YOU DON'T.</p>
+        <p class="welcome-copy">
+          Find your line. Tap the handbrake to break traction, then countersteer
+          and feed in the throttle.
         </p>
-        <div class="fine">
-          A procedural tribute to the FD RX-7. Independent fan-made game.<br />Three.js,
-          geometry, textures and synthesized sound are all inside this file.
+        <button id="start" class="primary">
+          ENTER THE GARAGE <small>↵</small></button
+        ><button id="practiceStart" class="secondary">PRACTICE CORNER</button>
+      </section>
+      <div
+        id="modal"
+        class="hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Game paused and controls"
+      >
+        <div class="modal-card">
+          <button id="closeModal" class="close" aria-label="Close controls">
+            ×
+          </button>
+          <h2>GARAGE PAUSED.</h2>
+          <p class="caption">TAKE A BREATH</p>
+          <div class="pause-actions">
+            <button id="resume" class="primary">RESUME</button
+            ><button id="switchMode" class="secondary">PRACTICE CORNER</button>
+          </div>
+          <details class="driving-help">
+            <summary>Driving tips and controls</summary>
+            <p class="tip">
+              Build speed, turn in, then tap the handbrake. Steer against the
+              slide and ease off the throttle to regain grip and bank the chain.
+            </p>
+            <div class="keyboard-controls">
+              <h3>Keyboard</h3>
+              <div class="control-row">
+                <span>Accelerate</span><kbd>W / ↑</kbd>
+              </div>
+              <div class="control-row">
+                <span>Steer</span><kbd>A D / ← →</kbd>
+              </div>
+              <div class="control-row">
+                <span>Brake / hold to reverse</span><kbd>S / ↓</kbd>
+              </div>
+              <div class="control-row">
+                <span>Handbrake</span><kbd>SPACE</kbd>
+              </div>
+              <div class="control-row">
+                <span>Camera / sound / restart</span><kbd>C / M / R</kbd>
+              </div>
+            </div>
+            <div class="touch-help">
+              <h3>Touch</h3>
+              <div class="control-row">
+                <span>Accelerate</span><kbd>HOLD GAS</kbd>
+              </div>
+              <div class="control-row">
+                <span>Steer while accelerating</span><kbd>HOLD ‹ / › + GAS</kbd>
+              </div>
+              <div class="control-row">
+                <span>Brake / hold to reverse</span><kbd>BRAKE</kbd>
+              </div>
+              <div class="control-row">
+                <span>Start a slide</span><kbd>TAP E-BRAKE</kbd>
+              </div>
+            </div>
+            <p class="tip">
+              Use Look around to scan from either chase camera. You can also
+              drag the driving view with a mouse.
+            </p>
+            <p class="tip">
+              When a pedal has keyboard focus, hold Space or Enter. Voice
+              activation toggles that pedal on or off.
+            </p>
+            <div class="fine">
+              A procedural tribute to the FD RX-7. Independent fan-made game.<br />Three.js,
+              geometry, textures and synthesized sound are all inside this file.
+            </div>
+          </details>
         </div>
       </div>
-    </div>
-    <section id="error" aria-labelledby="errorTitle">
-      <h2 id="errorTitle"></h2>
-      <p id="errorText" role="alert"></p>
-      <button id="reload" class="primary" aria-describedby="errorText">
-        RELOAD GAME
-      </button>
-    </section>
+      <dialog
+        id="restartDialog"
+        aria-labelledby="restartTitle"
+        aria-describedby="restartDetail"
+      >
+        <form method="dialog">
+          <h2 id="restartTitle">Restart this run?</h2>
+          <p id="restartDetail">
+            Your current run and score will be cleared. Your personal best is
+            saved.
+          </p>
+          <div class="pause-actions">
+            <button class="secondary" value="keep" autofocus>
+              Keep driving
+            </button>
+            <button class="primary" value="restart">Restart run</button>
+          </div>
+        </form>
+      </dialog>
+      <section id="error" aria-labelledby="errorTitle" hidden>
+        <h2 id="errorTitle"></h2>
+        <p id="errorText" role="alert"></p>
+        <button id="reload" class="primary" aria-describedby="errorText">
+          RELOAD GAME
+        </button>
+      </section>
+    </main>
     <!-- Bundled Arimo font license:
 Copyright 2026 The Arimo Project Authors (https://github.com/googlefonts/arimo)
 
