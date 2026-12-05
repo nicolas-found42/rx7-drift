@@ -385,9 +385,9 @@ try {
     if (garageFailed || restartDialog.open) return;
     const code = event.code;
     if (code === "Tab" && paused) {
-      const stops = [...modal.querySelectorAll<HTMLElement>("button, summary")];
+      const stops: Array<FocusableElement> = [...modal.querySelectorAll<HTMLElement>("button, summary")];
       const active = document.activeElement;
-      const index = stops.findIndex((stop) => stop === active);
+      const index = isFocusable(active) ? stops.indexOf(active) : -1;
       if (
         index < 0 ||
         (event.shiftKey ? index === 0 : index === stops.length - 1)

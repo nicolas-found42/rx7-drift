@@ -5082,7 +5082,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (code === "Tab" && paused) {
         const stops = [...modal.querySelectorAll("button, summary")];
         const active = document.activeElement;
-        const index = stops.findIndex((stop) => stop === active);
+        const index = isFocusable(active) ? stops.indexOf(active) : -1;
         if (index < 0 || (event.shiftKey ? index === 0 : index === stops.length - 1)) {
           event.preventDefault();
           stops[event.shiftKey ? stops.length - 1 : 0].focus();
