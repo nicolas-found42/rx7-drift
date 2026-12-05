@@ -175,7 +175,7 @@ export class DriftPhysics {
     if (this._shiftCooldown > 0.16 && !reverse) driveForce *= 0.44;
     const rolling =
       Math.abs(u) > 0.02 ? Math.sign(u) * (155 + 0.47 * u * u) : 0;
-    const braking = brakeInput * 10800 * clamp(u / 0.45, -1, 1);
+    const braking = brakeInput * 10_800 * clamp(u / 0.45, -1, 1);
     const rearLockDrag = handbrake ? 2500 * clamp(u / 0.5, -1, 1) : 0;
     let longitudinalForce = driveForce - braking - rolling - rearLockDrag;
     this.frontLoad = clamp(
@@ -214,10 +214,10 @@ export class DriftPhysics {
       (handbrake ? 0.23 : 1);
     // Smooth saturation avoids the chatter produced by clamping linear tire forces.
     let frontLateral =
-      -frontCapacity * Math.tanh((alphaFront * 78000) / frontCapacity);
+      -frontCapacity * Math.tanh((alphaFront * 78_000) / frontCapacity);
     let rearLateral =
       -rearCapacity *
-      Math.tanh((alphaRear * 72000) / Math.max(rearCapacity, 1));
+      Math.tanh((alphaRear * 72_000) / Math.max(rearCapacity, 1));
     const lowSpeedGrip = clamp(Math.abs(u) / 2.4, 0, 1);
     frontLateral *= lowSpeedGrip;
     rearLateral *= lowSpeedGrip;

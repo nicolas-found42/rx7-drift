@@ -67,10 +67,10 @@ function buildGraph(ctx: AudioContext) {
   graph.master.connect(ctx.destination);
 
   // Seeded noise avoids network requests and makes the source repeatable.
-  let seed = 723981;
+  let seed = 723_981;
   const random = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
+    seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+    return seed / 4_294_967_296;
   };
   const noiseBuffer = ctx.createBuffer(
     1,

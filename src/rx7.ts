@@ -27,35 +27,35 @@ export function createRX7(THREE: ThreeRuntime) {
     tailLights: Mesh<BufferGeometry, MeshPhysicalMaterial>[] = [],
     headLights: MaterialMesh[] = [];
   const paint = new THREE.MeshPhysicalMaterial({
-    color: 0xa60e25,
+    color: 0xa6_0e_25,
     metalness: 0.64,
     roughness: 0.27,
     clearcoat: 1,
     clearcoatRoughness: 0.13,
   });
   const redDark = new THREE.MeshPhysicalMaterial({
-    color: 0x7b0b19,
+    color: 0x7b_0b_19,
     metalness: 0.57,
     roughness: 0.33,
     clearcoat: 1,
   });
   const rubber = new THREE.MeshStandardMaterial({
-    color: 0x111316,
+    color: 0x11_13_16,
     roughness: 0.92,
     metalness: 0.02,
   });
   const rubberDetail = new THREE.MeshStandardMaterial({
-    color: 0x1d2024,
+    color: 0x1d_20_24,
     roughness: 0.85,
   });
   const trim = new THREE.MeshStandardMaterial({
-    color: 0x0b0e13,
+    color: 0x0b_0e_13,
     roughness: 0.49,
     metalness: 0.25,
   });
-  const shadow = new THREE.MeshBasicMaterial({ color: 0x05070a });
+  const shadow = new THREE.MeshBasicMaterial({ color: 0x05_07_0a });
   const glass = new THREE.MeshPhysicalMaterial({
-    color: 0x172330,
+    color: 0x17_23_30,
     roughness: 0.16,
     metalness: 0.37,
     clearcoat: 1,
@@ -63,38 +63,38 @@ export function createRX7(THREE: ThreeRuntime) {
     side: THREE.DoubleSide,
   });
   const polished = new THREE.MeshStandardMaterial({
-    color: 0xaeb4bf,
+    color: 0xae_b4_bf,
     metalness: 0.95,
     roughness: 0.2,
   });
   const gunmetal = new THREE.MeshStandardMaterial({
-    color: 0x49515b,
+    color: 0x49_51_5b,
     metalness: 0.94,
     roughness: 0.29,
   });
   const brakeMat = new THREE.MeshStandardMaterial({
-    color: 0x747981,
+    color: 0x74_79_81,
     metalness: 0.83,
     roughness: 0.56,
   });
   const lensRed = new THREE.MeshPhysicalMaterial({
-    color: 0x800d17,
-    emissive: 0xff172b,
+    color: 0x80_0d_17,
+    emissive: 0xff_17_2b,
     emissiveIntensity: 0.48,
     metalness: 0.22,
     roughness: 0.22,
     clearcoat: 1,
   });
   const lensWhite = new THREE.MeshStandardMaterial({
-    color: 0xfff3d9,
-    emissive: 0xffecc7,
+    color: 0xff_f3_d9,
+    emissive: 0xff_ec_c7,
     emissiveIntensity: 2.2,
     roughness: 0.23,
     metalness: 0.12,
   });
   const amber = new THREE.MeshStandardMaterial({
-    color: 0xf8a13d,
-    emissive: 0xf78b23,
+    color: 0xf8_a1_3d,
+    emissive: 0xf7_8b_23,
     emissiveIntensity: 0.28,
     roughness: 0.35,
   });
@@ -490,7 +490,7 @@ export function createRX7(THREE: ThreeRuntime) {
       0.638,
       -2.176,
       new THREE.MeshStandardMaterial({
-        color: 0xb8b1a7,
+        color: 0xb8_b1_a7,
         metalness: 0.25,
         roughness: 0.25,
       }),

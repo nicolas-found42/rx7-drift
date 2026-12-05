@@ -20,10 +20,10 @@ const TAU = Math.PI * 2;
 export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) {
   const W = WIDTH;
   const L = LENGTH;
-  let seed = 16307;
+  let seed = 16_307;
   function rnd() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
+    seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+    return seed / 4_294_967_296;
   }
   function canvas(w: number, h: number) {
     const c = document.createElement("canvas");
@@ -59,48 +59,48 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
   const obstacles: GarageObstacle[] = [];
   const mats = {
     concrete: new THREE.MeshStandardMaterial({
-      color: 0x747e81,
+      color: 0x74_7e_81,
       roughness: 0.88,
     }),
     dark: new THREE.MeshStandardMaterial({
-      color: 0x222c32,
+      color: 0x22_2c_32,
       roughness: 0.78,
     }),
     wall: new THREE.MeshStandardMaterial({
-      color: 0x7c8381,
+      color: 0x7c_83_81,
       roughness: 0.9,
     }),
     red: new THREE.MeshStandardMaterial({
-      color: 0xa83a30,
+      color: 0xa8_3a_30,
       roughness: 0.7,
     }),
     yellow: new THREE.MeshStandardMaterial({
-      color: 0xe3b743,
+      color: 0xe3_b7_43,
       roughness: 0.65,
     }),
     metal: new THREE.MeshStandardMaterial({
-      color: 0x525b60,
+      color: 0x52_5b_60,
       metalness: 0.65,
       roughness: 0.4,
     }),
     white: new THREE.MeshStandardMaterial({
-      color: 0xaeb7b4,
+      color: 0xae_b7_b4,
       roughness: 0.65,
     }),
     black: new THREE.MeshStandardMaterial({
-      color: 0x11191c,
+      color: 0x11_19_1c,
       roughness: 0.75,
     }),
     light: new THREE.MeshBasicMaterial({
-      color: 0xe7f9e7,
+      color: 0xe7_f9_e7,
       toneMapped: false,
     }),
     teal: new THREE.MeshBasicMaterial({
-      color: 0x8de1d9,
+      color: 0x8d_e1_d9,
       toneMapped: false,
     }),
     neon: new THREE.MeshBasicMaterial({
-      color: 0xff583f,
+      color: 0xff_58_3f,
       toneMapped: false,
     }),
   };
@@ -344,9 +344,9 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     obstacle(s * 38.1, 0, 0.5, L / 2 + 1, 6.8, "wall");
     obstacle(0, s * 46.1, W / 2 + 1, 0.5, 6.8, "wall");
   }
-  const cityMat = new THREE.MeshBasicMaterial({ color: 0x15212c });
+  const cityMat = new THREE.MeshBasicMaterial({ color: 0x15_21_2c });
   const cityWindow = new THREE.MeshBasicMaterial({
-    color: 0x729499,
+    color: 0x72_94_99,
     toneMapped: false,
   });
   for (let i = 0; i < 35; i++) {
@@ -522,9 +522,9 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
       box(x, 6.32, z, 3.8, 0.055, 0.28, mats.light);
       lightPositions.push([x, z]);
     }
-  const hemi = new THREE.HemisphereLight(0xc6e2ec, 0x494b46, 2.05);
+  const hemi = new THREE.HemisphereLight(0xc6_e2_ec, 0x49_4b_46, 2.05);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xddeee3, 2.7);
+  const sun = new THREE.DirectionalLight(0xdd_ee_e3, 2.7);
   sun.position.set(-14, 24, -10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -544,19 +544,19 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     [-16, -23],
     [16, 23],
   ]) {
-    let light = new THREE.PointLight(0xe5edda, 62, 40, 2);
+    let light = new THREE.PointLight(0xe5_ed_da, 62, 40, 2);
     light.position.set(p[0], 5.7, p[1]);
     scene.add(light);
   }
-  const redLight = new THREE.PointLight(0xff4b32, 50, 22, 2);
+  const redLight = new THREE.PointLight(0xff_4b_32, 50, 22, 2);
   redLight.position.set(-34, 3, -20);
   scene.add(redLight);
-  const tealLight = new THREE.PointLight(0x69d9e4, 55, 23, 2);
+  const tealLight = new THREE.PointLight(0x69_d9_e4, 55, 23, 2);
   tealLight.position.set(34, 3, 17);
   scene.add(tealLight);
   // A garage-shaped reflection environment puts fluorescent strips across the curved paint.
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x4f5c66);
+  envScene.background = new THREE.Color(0x4f_5c_66);
   const epanel = (x: number, y: number, z: number, sx: number, sy: number, sz: number, col: number) => {
     let m = new THREE.Mesh(
       boxGeo,
@@ -566,14 +566,14 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     m.scale.set(sx, sy, sz);
     envScene.add(m);
   };
-  epanel(0, -8, 0, 40, 1, 40, 0x172027);
-  epanel(0, 8, 0, 40, 1, 40, 0x424e55);
+  epanel(0, -8, 0, 40, 1, 40, 0x17_20_27);
+  epanel(0, 8, 0, 40, 1, 40, 0x42_4e_55);
   for (const x of [-7, 1, 7]) {
-    epanel(x, 7, -2, 1, 0.1, 12, 0xf2ffe9);
-    epanel(x, 6, 9, 1, 0.1, 4, 0xe2e8db);
+    epanel(x, 7, -2, 1, 0.1, 12, 0xf2_ff_e9);
+    epanel(x, 6, 9, 1, 0.1, 4, 0xe2_e8_db);
   }
-  epanel(-10, 1, 0, 0.1, 2, 15, 0xa34234);
-  epanel(10, 2, 0, 0.1, 2, 12, 0x6ca7b7);
+  epanel(-10, 1, 0, 0.1, 2, 15, 0xa3_42_34);
+  epanel(10, 2, 0, 0.1, 2, 12, 0x6c_a7_b7);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(envScene, 0.025, 0.1, 80).texture;
   pmrem.dispose();
@@ -600,10 +600,10 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     environment.add(group);
     obstacle(x, z, 2.3, 1.02, 1.5, "parked");
   }
-  parked(-32.1, 32.2, 0x566578, Math.PI / 2);
-  parked(-32.1, -8.3, 0x333b3c, Math.PI / 2);
-  parked(32.1, -31.2, 0x969d99, -Math.PI / 2);
-  parked(32.1, 9.3, 0x273f56, -Math.PI / 2);
+  parked(-32.1, 32.2, 0x56_65_78, Math.PI / 2);
+  parked(-32.1, -8.3, 0x33_3b_3c, Math.PI / 2);
+  parked(32.1, -31.2, 0x96_9d_99, -Math.PI / 2);
+  parked(32.1, 9.3, 0x27_3f_56, -Math.PI / 2);
   // Service corner: illuminated vending machine and a roller door.
   box(34.7, 1.35, 39, 1.2, 2.7, 1.05, mats.red, true);
   sign(

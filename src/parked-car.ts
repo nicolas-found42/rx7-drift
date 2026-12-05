@@ -3,7 +3,7 @@ import type { MaterialMesh, ThreeRuntime } from "./three.ts";
 import { localMatrix, mergeMeshGeometry } from "./mesh-merge.ts";
 
 /* A compact procedural Japanese sedan, with batched static geometry. */
-export function createParkedCar(THREE: ThreeRuntime, color = 0x25363e) {
+export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
   const group = new THREE.Group();
   group.name = "Parked Japanese sedan";
   const paint = new THREE.MeshStandardMaterial({
@@ -12,37 +12,37 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25363e) {
     roughness: 0.39,
   });
   const glass = new THREE.MeshStandardMaterial({
-    color: 0x101c24,
+    color: 0x10_1c_24,
     metalness: 0.48,
     roughness: 0.22,
     side: THREE.DoubleSide,
   });
   const rubber = new THREE.MeshStandardMaterial({
-    color: 0x111518,
+    color: 0x11_15_18,
     roughness: 0.94,
   });
   const trim = new THREE.MeshStandardMaterial({
-    color: 0x12171a,
+    color: 0x12_17_1a,
     metalness: 0.22,
     roughness: 0.55,
   });
   const metal = new THREE.MeshStandardMaterial({
-    color: 0x76838c,
+    color: 0x76_83_8c,
     metalness: 0.84,
     roughness: 0.32,
   });
   const frontLamp = new THREE.MeshStandardMaterial({
-    color: 0xb4c2be,
+    color: 0xb4_c2_be,
     metalness: 0.32,
     roughness: 0.26,
   });
   const rearLamp = new THREE.MeshStandardMaterial({
-    color: 0x741b25,
+    color: 0x74_1b_25,
     metalness: 0.18,
     roughness: 0.3,
   });
   const plate = new THREE.MeshStandardMaterial({
-    color: 0xbac4ba,
+    color: 0xba_c4_ba,
     roughness: 0.7,
   });
   function add(geometry: BufferGeometry, material: Material) {

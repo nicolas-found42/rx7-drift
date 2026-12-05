@@ -27,7 +27,7 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
   const skidMesh = new THREE.Mesh(
     skidGeo,
     new THREE.MeshBasicMaterial({
-      color: 0x101a1e,
+      color: 0x10_1a_1e,
       transparent: true,
       opacity: 0.51,
       depthWrite: false,
@@ -117,8 +117,8 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
     seed = initialSeed;
 
   function random() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
+    seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+    return seed / 4_294_967_296;
   }
   function step(dt: number, physics: DriftPhysics) {
     const skid = physics.skid > 0.18 && physics.speed > 2.5;
