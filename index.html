@@ -33,7 +33,33 @@
 #lessonStatus{position:absolute;z-index:1;top:173px;left:33px;margin:0;padding:7px 10px;border:1px solid #d7f79658;border-radius:3px;background:#10181de8;color:var(--lime);font-size:11px;letter-spacing:.55px;pointer-events:none}
 #view.orbit-ready{cursor:grab}#view.orbit-drag{cursor:grabbing}
 @media(max-width:600px){.garage-label{display:none}#lessonStatus{top:127px;left:19px;max-width:calc(100% - 38px);font-size:10px}body.practice #toast{top:162px}body.practice #chain{top:207px}}
-@media(max-height:420px){#welcome{top:50%;transform:translate(-50%,-50%);max-height:calc(100dvh - 20px);overflow:auto}#welcome .overline{display:none}#welcome .welcome-title{margin-top:0}#lessonStatus{top:118px}body.practice #toast{top:154px}body.practice #chain{top:188px}#chain .chain-value{font-size:24px}.chain-bar{margin:4px auto}}
+@media(max-height:420px){#welcome{top:50%;transform:translate(-50%,-50%);max-height:calc(100dvh - 20px);overflow:auto}#welcome .overline{display:none}#welcome .welcome-title{margin-top:0}.car-label,.garage-label{display:none}#lessonStatus{top:133px}body.practice #toast{top:170px}body.practice #chain{top:197px}#chain .chain-value{font-size:24px}.chain-bar{margin:4px auto}}
+@media (max-width:600px) and (max-height:420px), (max-width:850px) and (max-height:300px) {
+  .tools{max-width:none;flex-wrap:nowrap}
+  .tool{width:28px;padding:0}
+  .tool .label{display:none}
+  .session{top:61px}
+  #lessonStatus{top:106px}
+  #toast,body.practice #toast{top:139px}
+  #chain,body.practice #chain{top:166px}
+  #dash{top:58px;bottom:auto;height:45px;width:98px;transform:none}
+  #dash .tach,#dash .rpm{display:none}
+  #dash .dash-inner{bottom:11px;right:0;gap:5px}
+  #dash .gear{font-size:12px;width:16px;margin-bottom:7px}
+  #dash .speed{font-size:28px;letter-spacing:0}
+  #dash .unit{margin-top:2px;font-size:6px}
+  #dash .slip{right:0;font-size:7px;letter-spacing:.6px;white-space:nowrap}
+}
+@media (max-width:850px) and (max-height:300px) {
+  #touch{bottom:max(10px,env(safe-area-inset-bottom))}
+  .touch-button,.touch-button.gas{height:46px}
+  #toast,body.practice #toast{top:135px;padding:4px 9px}
+  #chain,body.practice #chain{top:156px;display:grid;grid-template-columns:auto auto;align-items:center;gap:0 7px}
+  #chain .chain-value{font-size:17px}
+  .chain-value span{font-size:11px;margin-left:5px}
+  .chain-label{margin:0;letter-spacing:1.3px}
+  .chain-bar{grid-column:1 / -1;margin:4px auto 0}
+}
 @media(prefers-reduced-motion:reduce){#chain,#toast{transition:none}}
 </style>
 </head>
@@ -56,7 +82,7 @@
 <section id="welcome"><div class="overline">THE CITY SLEEPS. YOU DON'T.</div><h1 class="welcome-title">MAKE THE NIGHT YOURS.</h1><p class="welcome-copy">Find your line. Tap the handbrake to break traction,<br>then countersteer and feed in the throttle.</p><button id="start" class="primary">ENTER THE GARAGE <small>↵</small></button><button id="practiceStart" class="secondary">PRACTICE CORNER</button></section>
 <div id="touch" aria-label="Touch driving controls"><div class="touch-set"><button class="touch-button" data-control="left" aria-label="Steer left">‹</button><button class="touch-button" data-control="right" aria-label="Steer right">›</button></div><div class="touch-set touch-pedals"><button class="touch-button hand" data-control="handbrake" aria-label="Handbrake">E-BRAKE</button><button class="touch-button brake" data-control="brake" aria-label="Brake and reverse">BRAKE</button><button class="touch-button gas" data-control="throttle" aria-label="Accelerate">GAS</button></div></div>
 <div id="modal" class="hidden" role="dialog" aria-modal="true" aria-label="Game paused and controls"><div class="modal-card"><button id="closeModal" class="close" aria-label="Close controls">×</button><div class="overline">TAKE A BREATH</div><h2>GARAGE PAUSED.</h2><div class="pause-actions"><button id="resume" class="primary">RESUME</button><button id="switchMode" class="secondary">PRACTICE CORNER</button></div><div class="keyboard-controls"><div class="control-row"><span>Accelerate</span><kbd>W / ↑</kbd></div><div class="control-row"><span>Steer</span><kbd>A D / ← →</kbd></div><div class="control-row"><span>Brake / hold to reverse</span><kbd>S / ↓</kbd></div><div class="control-row"><span>Handbrake</span><kbd>SPACE</kbd></div><div class="control-row"><span>Camera / sound / restart</span><kbd>C / M / R</kbd></div></div><div class="touch-help"><div class="control-row"><span>Accelerate</span><kbd>HOLD GAS</kbd></div><div class="control-row"><span>Steer while accelerating</span><kbd>HOLD ‹ / › + GAS</kbd></div><div class="control-row"><span>Brake / hold to reverse</span><kbd>BRAKE</kbd></div><div class="control-row"><span>Start a slide</span><kbd>TAP E-BRAKE</kbd></div></div><p class="tip">Build speed, turn in, then briefly tap the handbrake. Steer against the slide and modulate the throttle to carry it. Regain grip to bank the chain. Drag the driving view to look around the car.</p><div class="fine">A procedural tribute to the FD RX-7. Independent fan-made game.<br>Three.js, geometry, textures and synthesized sound are all inside this file.</div></div></div>
-<section id="error" role="alert"><h2>The garage couldn't open.</h2><p id="errorText">This game needs a browser with WebGL enabled.</p><p>Try opening this HTML in a current desktop browser with graphics acceleration enabled.</p></section>
+<section id="error" aria-labelledby="errorTitle"><h2 id="errorTitle"></h2><p id="errorText" role="alert"></p><button id="reload" class="primary" aria-describedby="errorText">RELOAD GAME</button></section>
 <!-- Bundled Three.js 0.160.1 license:
 The MIT License
 
@@ -874,7 +900,18 @@ const $=id=>document.getElementById(id), clamp=(x,a,b)=>Math.max(a,Math.min(b,x)
 const TAU=Math.PI*2, W=76, L=92, spawn={x:-15,z:-27,heading:0};
 let seed=16307;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
-function fail(e){$('error').style.display='block';$('errorText').textContent=e.message||String(e);console.error(e);}
+const view = $('view'), modal = $('modal'), welcome = $('welcome');
+const background = [document.querySelector('.tools'), $('touch'), view];
+let garageFailed = false;
+function fail(title, message) {
+  garageFailed = true;
+  for (const area of [...background, welcome, modal]) area.inert = true;
+  $('error').style.display = 'block';
+  $('errorTitle').textContent = title;
+  $('errorText').textContent = message;
+  $('reload').focus({preventScroll:true});
+}
+$('reload').addEventListener('click', () => location.reload());
 try{
 const renderer=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance',alpha:false});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight,false);
@@ -1070,8 +1107,6 @@ const smoke=new THREE.Points(smokeGeo,smokeMat);smoke.frustumCulled=false;scene.
 
 const chain = new DriftChain(), lesson = new CornerLesson();
 const neutral = {throttle:0,brake:0,steer:0,handbrake:false};
-const view = $('view'), modal = $('modal'), welcome = $('welcome');
-const background = [document.querySelector('.tools'), $('touch'), view];
 const keys = new Set(), touch = new Map();
 const driveKeys = new Set(['KeyW','ArrowUp','KeyS','ArrowDown','KeyA','ArrowLeft','KeyD','ArrowRight','Space']);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1129,7 +1164,7 @@ function setMode(next) {
   $('switchMode').textContent = next === 'practice' ? 'FREE SESSION' : 'PRACTICE CORNER';
 }
 function begin(next = 'free') {
-  if (running && !paused && mode === next) return;
+  if (garageFailed || (running && !paused && mode === next)) return;
   const changedMode = mode !== next;
   setMode(next);
   running = true;
@@ -1147,7 +1182,7 @@ function begin(next = 'free') {
   }
 }
 function pause(show) {
-  if (paused === show) return;
+  if (garageFailed || paused === show) return;
   if (show) focusBeforePause = document.activeElement;
   paused = show;
   clearInput();
@@ -1213,6 +1248,7 @@ view.tabIndex = -1;
 viewState();
 
 addEventListener('keydown', event => {
+  if (garageFailed) return;
   const code = event.code;
   if (code === 'Tab' && paused) {
     const buttons = [...modal.querySelectorAll('button')];
@@ -1236,7 +1272,7 @@ addEventListener('keydown', event => {
   if (!running || paused) return;
   if (driveKeys.has(code)) {
     event.preventDefault();
-    keys.add(code);
+    if (!event.repeat) keys.add(code);
     return;
   }
   if (event.repeat) return;
@@ -1375,16 +1411,55 @@ function updateVisuals(dt){car.group.position.set(physics.x,0,physics.z);car.gro
  const snapX=Math.round(physics.x*32)/32,snapZ=Math.round(physics.z*32)/32;sun.position.set(snapX-14,24,snapZ-10);sun.target.position.set(snapX,0,snapZ);
 }
 const mg=$('map').getContext('2d');
-function drawMap(){mg.clearRect(0,0,260,266);mg.save();mg.translate(130,133);const k=2.6;mg.scale(k,k);mg.strokeStyle='#a3b3b155';mg.lineWidth=.7;mg.strokeRect(-38,-46,76,92);mg.fillStyle='#91a4a526';mg.fillRect(-5.5,-14.7,11,29.4);mg.strokeStyle='#bac7b94d';mg.setLineDash([1.8,2.3]);mg.beginPath();mg.moveTo(-16,-31);mg.lineTo(-16,31);mg.quadraticCurveTo(0,40,16,31);mg.lineTo(16,-31);mg.quadraticCurveTo(0,-40,-16,-31);mg.stroke();mg.setLineDash([]);
- if (mode === 'practice') {
-   const {entry,slide,exit} = practiceCourse;
-   mg.fillStyle='#f9c46655';
-   mg.fillRect(slide.minX,slide.minZ,slide.maxX-slide.minX,slide.maxZ-slide.minZ);
-   for (const [gate,color] of [[entry,'#ffe1a4'],[exit,'#d7f796']]) {
-     mg.fillStyle=color;mg.fillRect(gate.minX,gate.z,gate.maxX-gate.minX,1);
-   }
- }
- mg.fillStyle='#bdc6bf99';for(const o of obstacles){if(o.type==='column')mg.fillRect(-o.x-.9,-o.z-.9,1.8,1.8);}mg.translate(-physics.x,-physics.z);mg.rotate(-physics.heading);mg.fillStyle='#ff694e';mg.shadowColor='#ff694e';mg.shadowBlur=5;mg.beginPath();mg.moveTo(0,-3.3);mg.lineTo(2.3,2.5);mg.lineTo(0,1.6);mg.lineTo(-2.3,2.5);mg.closePath();mg.fill();mg.restore();}
+function drawMap() {
+  mg.clearRect(0,0,260,266);
+  mg.save();
+  mg.translate(130,133);
+  // World +Z points toward the top of the map. Use one projection for the
+  // course, obstacles and the moving car.
+  mg.scale(-2.6,-2.6);
+  mg.strokeStyle = '#a3b3b155';
+  mg.lineWidth = .7;
+  mg.strokeRect(-38,-46,76,92);
+  mg.fillStyle = '#91a4a526';
+  mg.fillRect(-5.5,-14.7,11,29.4);
+  mg.strokeStyle = '#bac7b94d';
+  mg.setLineDash([1.8,2.3]);
+  mg.beginPath();
+  mg.moveTo(-16,-31);
+  mg.lineTo(-16,31);
+  mg.quadraticCurveTo(0,40,16,31);
+  mg.lineTo(16,-31);
+  mg.quadraticCurveTo(0,-40,-16,-31);
+  mg.stroke();
+  mg.setLineDash([]);
+  if (mode === 'practice') {
+    const {entry,slide,exit} = practiceCourse;
+    mg.fillStyle = '#f9c46655';
+    mg.fillRect(slide.minX,slide.minZ,slide.maxX-slide.minX,slide.maxZ-slide.minZ);
+    for (const [gate,color] of [[entry,'#ffe1a4'],[exit,'#d7f796']]) {
+      mg.fillStyle = color;
+      mg.fillRect(gate.minX,gate.z-.5,gate.maxX-gate.minX,1);
+    }
+  }
+  mg.fillStyle = '#bdc6bf99';
+  for (const o of obstacles) {
+    if (o.type === 'column') mg.fillRect(o.x-.9,o.z-.9,1.8,1.8);
+  }
+  mg.translate(physics.x,physics.z);
+  mg.rotate(-physics.heading);
+  mg.fillStyle = '#ff694e';
+  mg.shadowColor = '#ff694e';
+  mg.shadowBlur = 5;
+  mg.beginPath();
+  mg.moveTo(0,3.3);
+  mg.lineTo(-2.3,-2.5);
+  mg.lineTo(0,-1.6);
+  mg.lineTo(2.3,-2.5);
+  mg.closePath();
+  mg.fill();
+  mg.restore();
+}
 let hudClock=0;
 function hud(dt){hudClock+=dt;if(hudClock<.05)return;hudClock=0;$('speed').textContent=String(Math.round(physics.speed*3.6)).padStart(3,'0');$('gear').textContent=physics.speed<.45&&!currentInput.throttle?'N':physics.forwardSpeed<-.25?'R':physics.gear;$('slip').textContent=String(Math.round(Math.abs(physics.slipAngle)*180/Math.PI)).padStart(2,'0')+'°';$('gripLabel').textContent=chain.scoring?'SCORING':chain.recovering?'RECOVER':physics.skid>.22?'SLIDE':'GRIP';$('gripLabel').style.color=physics.skid>.22?'#d7f796':'#9eafb5';$('tachValue').style.strokeDashoffset=String(289*(1-clamp((physics.rpm-800)/7600,0,1)));$('score').textContent=String(sessionScore).padStart(6,'0');$('best').textContent=String(best).padStart(6,'0');drawMap();if(performance.now()>toastUntil)$('toast').style.opacity='0';}
 function render(){
@@ -1394,17 +1469,23 @@ function render(){
  practicePaint.visible=mode==='practice';floor.visible=mirror.visible=skidMesh.visible=contact.visible=headPool.visible=smoke.visible=true;renderer.render(scene,camera);
 }
 let lastTime=performance.now(),accumulator=0,frames=0,simSteps=0,frameTimes=[];
-function animate(now){requestAnimationFrame(animate);const rawDt=Math.max(0,(now-lastTime)/1000),dt=Math.min(.075,rawDt);lastTime=now;frames++;frameTimes.push(rawDt);if(frameTimes.length>120)frameTimes.shift();currentInput=running&&!paused?input():neutral;
+function animate(now){if(garageFailed)return;requestAnimationFrame(animate);const rawDt=Math.max(0,(now-lastTime)/1000),dt=Math.min(.075,rawDt);lastTime=now;frames++;frameTimes.push(rawDt);if(frameTimes.length>120)frameTimes.shift();currentInput=running&&!paused?input():neutral;
  if(running&&!paused){accumulator+=dt;while(accumulator>=1/120){stepSession(currentInput);accumulator-=1/120;}effects(dt);}else accumulator=0;
  updateVisuals(running&&!paused?dt:0);sound.update(dt,physics,currentInput,!running||paused);hud(dt);render();
 }
-function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const rw=Math.min(768,Math.max(240,Math.floor(innerWidth*.48))),rh=Math.min(480,Math.max(200,Math.floor(innerHeight*.48)));reflectionTarget.setSize(rw,rh);mirrorMat.uniforms.resolution.value.set(rw,rh);smokeMat.uniforms.uScale.value=innerHeight;cameraSnap=true;}
+function resize(){if(garageFailed)return;renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const rw=Math.min(768,Math.max(240,Math.floor(innerWidth*.48))),rh=Math.min(480,Math.max(200,Math.floor(innerHeight*.48)));reflectionTarget.setSize(rw,rh);mirrorMat.uniforms.resolution.value.set(rw,rh);smokeMat.uniforms.uScale.value=innerHeight;cameraSnap=true;}
 addEventListener('resize',resize);resize();updateVisuals(0);hud(1);
-$('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause(true);toast('GRAPHICS PAUSED · RELOAD TO RESTORE',60);});
+view.addEventListener('webglcontextlost', () => {
+  pause(true);
+  fail('Graphics were interrupted.', 'Reload to reopen the garage. Your saved personal best will still be available.');
+});
 // Read-only inspection plus deterministic stepping are exposed for regression checks.
 window.__garage={ready:true,physics,scene,camera,renderer,obstacles,sound,get state(){return{running,paused,muted,cameraMode,orbitYaw,mode,lesson:lesson.stage,sessionScore,best,chain:chain.points,scoring:chain.scoring,recovering:chain.recovering,elapsed,frames,simSteps,input:{...currentInput},physics:physics.snapshot(),averageFrame:frameTimes.reduce((a,b)=>a+b,0)/Math.max(1,frameTimes.length)};},restart,begin,pause,step(seconds,controls){clearInput();currentInput={...controls};for(let i=0;i<Math.min(14400,Math.round(seconds*120));i++){stepSession(currentInput);effects(1/120);updateVisuals(1/120);}hud(1);},render};
 requestAnimationFrame(animate);
-}catch(e){fail(e);}
+}catch(e){
+  console.error(e);
+  fail('The garage couldn’t open.', 'Open this file in a browser with WebGL and graphics acceleration enabled.');
+}
 })();
 
 </script>

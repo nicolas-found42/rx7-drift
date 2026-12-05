@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {mkdir, readFile} from 'node:fs/promises';
-import {join, resolve} from 'node:path';
+import {access, mkdir, readFile} from 'node:fs/promises';
+import {dirname, isAbsolute, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import vm from 'node:vm';
 
@@ -137,6 +137,9 @@ async function open(browser, file, options = {}, deterministic = false) {
   return page;
 }
 const state = page => page.evaluate(() => window.__garage.state);
+const nextPaints = page => page.evaluate(() => new Promise(done => {
+  requestAnimationFrame(() => requestAnimationFrame(done));
+}));
 function play(page, stages) {
   return page.evaluate(stages => {
     const garage = window.__garage;
@@ -184,6 +187,14 @@ async function browserCases(browser, fresh) {
   await page.locator('#help').focus(); await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#help').evaluate(el => el === document.activeElement),true);
+  await page.keyboard.down('w');
+  await page.waitForFunction(() => window.__garage.state.input.throttle === 1);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.keyboard.down('w'); // Playwright emits a repeat while the key is held.
+  await nextPaints(page);
+  assert.equal((await state(page)).input.throttle,0);
+  await page.keyboard.up('w');
   await page.keyboard.down('w'); await page.keyboard.down('ArrowUp'); await page.keyboard.up('w');
   await page.waitForFunction(() => window.__garage.state.input.throttle === 1);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
@@ -193,11 +204,68 @@ async function browserCases(browser, fresh) {
   await page.reload();
   assert.equal((await state(page)).best,bank.best);
   assert.equal((await state(page)).sessionScore,0);
-  report('offline startup, keyboard focus, held aliases, blur and reload', {best:bank.best,focusRestored:true});
+  report('pause then repeat requires a fresh press; aliases and blur still work', {repeatThrottle:0,aliasThrottle:1,blurThrottle:0});
+  report('offline startup, keyboard focus and reload', {best:bank.best,focusRestored:true});
+
+  await page.getByRole('button',{name:/Enter the garage/i}).click();
+  const failed = await page.evaluate(() => {
+    const garage = window.__garage;
+    const gl = garage.renderer.getContext();
+    gl.getExtension('WEBGL_lose_context').loseContext();
+    return gl.isContextLost();
+  });
+  assert.equal(failed,true);
+  await page.getByRole('button',{name:'Reload game'}).waitFor();
+  assert.equal(await page.locator('#reload').evaluate(el => el === document.activeElement),true);
+  const frozen = (await state(page)).elapsed;
+  await page.keyboard.press('Escape');
+  await page.keyboard.down('w');
+  await nextPaints(page);
+  assert.equal((await state(page)).paused,true);
+  assert.equal((await state(page)).elapsed,frozen);
+  await page.keyboard.up('w');
+  await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+  assert.equal(await page.locator('#start').isVisible(),true);
+  assert.equal((await state(page)).best,bank.best);
+  report('real WebGL loss freezes session, reload is focused and restores the game', {lost:failed,elapsedAfterLoss:0,bestAfterReload:bank.best});
   await page.close();
 
   const sim = await open(browser,target,{},true);
   await sim.locator('#practiceStart').click();
+  const route = await sim.evaluate(() => {
+    const garage = window.__garage;
+    const ctx = document.querySelector('#map').getContext('2d');
+    const result = {};
+    const point = (x,y) => {
+      const p = new DOMPoint(x,y).matrixTransform(ctx.getTransform());
+      return {x:p.x,y:p.y};
+    };
+    const {fillRect,moveTo} = ctx;
+    ctx.fillRect = function(x,y,width,height) {
+      const gate = {'#ffe1a4':'entry','#d7f796':'exit'}[this.fillStyle] ??
+        (this.fillStyle.startsWith('rgba(249, 196, 102,') ? 'slide' : null);
+      if (gate) result[gate] = point(x+width/2,y+height/2);
+      return fillRect.call(this,x,y,width,height);
+    };
+    ctx.moveTo = function(x,y) {
+      if (this.fillStyle === '#ff694e') {
+        result.car = point(0,0);
+        result.nose = point(x,y);
+      }
+      return moveTo.call(this,x,y);
+    };
+    garage.step(0,{});
+    const spawn = {...result};
+    garage.physics.heading = Math.PI / 2;
+    garage.step(0,{});
+    garage.physics.heading = 0;
+    return {spawn,turned:result.nose};
+  });
+  const {car, nose, entry, slide, exit:exitGate} = route.spawn;
+  assert(car.y > nose.y && nose.y > entry.y && entry.y > slide.y && slide.y > exitGate.y);
+  assert(Math.abs(car.x-entry.x)<1e-6);
+  assert(route.turned.x < car.x && Math.abs(route.turned.y-car.y)<1e-6);
+  report('practice minimap draws the car toward entry, slide, then exit', route);
   const grip = await play(sim,[[510,1,0]]);
   assert.equal(grip.lesson,'missed-slide');
   assert.equal(grip.sessionScore,0);
@@ -276,6 +344,39 @@ async function browserCases(browser, fresh) {
   report('320px touch chord and uncluttered score', {steerCenter:center(right),gap:hand.x-(right.x+right.width)});
   await touch.close();
 
+  for (const [width,height] of [[320,240],[568,320]]) {
+    const compact = await open(browser,target,{hasTouch:true,isMobile:true,viewport:{width,height}},true);
+    await compact.locator('#practiceStart').tap();
+    const active = await play(compact,approach);
+    assert(active.chain > 0);
+    assert.equal(active.lesson,'exit');
+    const boxes = await compact.evaluate(() => {
+      const rect = el => el.getBoundingClientRect().toJSON();
+      return {
+        controls:[...document.querySelectorAll('[data-control]')].map(rect),
+        toolButtons:[...document.querySelectorAll('.tool')].map(rect),
+        session:rect(document.querySelector('.session')),
+        dash:rect(document.querySelector('#dash')),
+        speedUnit:rect(document.querySelector('#dash .unit')),
+        slip:rect(document.querySelector('#dash .slip')),
+        lesson:rect(document.querySelector('#lessonStatus')),
+        chain:rect(document.querySelector('#chain')),
+      };
+    });
+    const intersects = (a,b) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom;
+    assert(!boxes.controls.some(button => [boxes.lesson,boxes.chain,boxes.dash].some(hud => intersects(button,hud))));
+    assert(!intersects(boxes.session,boxes.dash));
+    assert(!intersects(boxes.session,boxes.lesson));
+    assert(!intersects(boxes.dash,boxes.lesson));
+    assert(!intersects(boxes.speedUnit,boxes.slip));
+    assert(boxes.toolButtons.every(b => b.width >= 24 && b.height >= 24));
+    await compact.locator('#help').tap();
+    await compact.locator('#resume').tap();
+    assert.equal((await state(compact)).paused,false);
+    await compact.close();
+    report('short touch practice keeps feedback clear of pedals, with working pause and resume', {width,height,chainBottom:boxes.chain.bottom,pedalsTop:Math.min(...boxes.controls.map(b=>b.top))});
+  }
+
   const camera = await open(browser,target);
   await camera.locator('#start').click();
   for (const mode of [0,1,2]) {
@@ -325,6 +426,14 @@ async function captures(browser, beforeFile, directory) {
     await phone.close();
     const landscape = await open(browser,file,{hasTouch:true,isMobile:true,viewport:{width:568,height:320}},true);
     await snap(landscape,'08-landscape');
+    if (await landscape.locator('#practiceStart').count()) {
+      const compact = await open(browser,file,{hasTouch:true,isMobile:true,viewport:{width:320,height:240}},true);
+      await snap(compact,'14-compact-welcome');
+      await compact.locator('#practiceStart').tap();
+      await play(compact,approach);
+      await snap(compact,'15-compact-slide');
+      await compact.close();
+    }
     if (label==='after') {
       await landscape.locator('#practiceStart').tap();
       await play(landscape,[]);
@@ -345,14 +454,71 @@ async function captures(browser, beforeFile, directory) {
   }
 }
 
-if (command === 'rules') {
+async function auditGuide() {
+  const root = resolve(dirname(target));
+  let count = 0;
+  for (const name of ['README.md','docs/after-hours-next.md']) {
+    const path = join(root,name);
+    const source = await readFile(path,'utf8');
+    for (const [, href] of source.matchAll(/\]\(([^)]+)\)/g)) {
+      if (href.startsWith('https://') || href.startsWith('#')) continue;
+      const local = decodeURIComponent(href.split('#')[0]);
+      assert(!isAbsolute(local) && !local.includes(':'), `${name} has a machine-specific link to ${local}`);
+      await access(resolve(dirname(path),local));
+      count++;
+    }
+  }
+  assert(count > 0);
+  report('active guides use checkout-relative links', {localTargets:count});
+}
+
+async function coldStartCases(browser) {
+  const page = await open(browser,target);
+  await page.evaluate(() => {
+    window.__garage.renderer.getContext().getExtension('WEBGL_lose_context').loseContext();
+  });
+  await page.locator('#reload').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal((await state(page)).running,false);
+  assert.equal((await state(page)).elapsed,0);
+  await Promise.all([page.waitForNavigation(), page.locator('#reload').click()]);
+  assert.equal(await page.locator('#practiceStart').isVisible(),true);
+  await page.close();
+  report('graphics loss on welcome cannot start a blind run and reload restores mode choices', {elapsed:0});
+
+  const noWebGL = await browser.newPage({offline:true,viewport:{width:320,height:240}});
+  const remoteRequests = [];
+  noWebGL.on('request', request => {
+    if (/^https?:/.test(request.url())) remoteRequests.push(request.url());
+  });
+  await noWebGL.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type,...options) {
+      return /webgl/i.test(type) ? null : getContext.call(this,type,...options);
+    };
+  });
+  await noWebGL.goto(pathToFileURL(target).href);
+  await noWebGL.locator('#reload').waitFor();
+  assert.equal(await noWebGL.locator('#reload').evaluate(el => el === document.activeElement),true);
+  assert.match(await noWebGL.locator('#errorText').textContent(),/WebGL and graphics acceleration/);
+  await noWebGL.keyboard.press('Escape');
+  assert.equal(await noWebGL.evaluate(() => !!window.__garage),false);
+  assert.deepEqual(remoteRequests,[]);
+  report('unavailable WebGL gives an actionable local error and attempts no network requests', {remoteRequests:0});
+  await noWebGL.close();
+}
+
+if (command === 'audit') {
+  await auditGuide();
+} else if (command === 'rules') {
   rules(await readFile(target,'utf8'),await readFile(baseline,'utf8'),output === 'fresh');
 } else {
   const browser = await chromiumBrowser();
   try {
-    if (command === 'browser') await browserCases(browser,baseline === 'fresh');
+    if (command === 'browser' && baseline === 'cold-start') await coldStartCases(browser);
+    else if (command === 'browser') await browserCases(browser,baseline === 'fresh');
     else if (command === 'captures') await captures(browser,baseline,output);
-    else throw new Error('Use rules, browser, or captures.');
+    else throw new Error('Use rules, browser, captures, or audit.');
   } finally {
     await browser.close();
   }

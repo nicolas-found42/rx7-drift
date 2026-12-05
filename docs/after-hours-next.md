@@ -30,23 +30,35 @@ The base is the red FD, independent tire forces, garage island, and bank-or-lose
 | Identical screenshot replay | The original banked 8 and the upgrade banked 5. Thicker tire trails and a stronger smoke layer remain visible, with separate Scoring and Banked messages. |
 | Controls and cameras | Focused Space starts and resumes. Pause contains and restores focus, blur clears throttle, and the 320 px gas-plus-steer chord works. Both chase cameras recenter after release. The Wide run also exercised pointer cancellation. Bonnet stays fixed. |
 
-The captures cover 1280 × 720, 1440 × 900, 320 × 568, 390 × 844, and 568 × 320. They include welcome, live slide, bank, Wide view, pause, and the practice stages. Physical phones, gamepads, audible mix, and browsers other than Chrome were outside this pass.
+The original upgrade captures covered 1280 × 720, 1440 × 900, 320 × 568, 390 × 844, and 568 × 320. They included welcome, live slide, bank, Wide view, pause, and the practice stages. Physical phones, gamepads, audible mix, and browsers other than Chrome were outside that pass.
 
-[Before and after contact sheet](/Users/nicolas/.codex/visualizations/2026/12/05/01a243e9-1193-7863-993b-f4821784455b/after-hours-review/captures/after-hours-before-and-after.jpg) · [Practice corner contact sheet](/Users/nicolas/.codex/visualizations/2026/12/05/01a243e9-1193-7863-993b-f4821784455b/after-hours-review/captures/marked-practice-corner.jpg) · [Full browser assertions](/Users/nicolas/.codex/visualizations/2026/12/05/01a243e9-1193-7863-993b-f4821784455b/after-hours-review/fresh-browser.log)
+The browser suite also covers held-key repeat after pause, a real WebGL context loss and keyboard reload, projected practice gates, and live practice HUD clearance in 320 × 240 and 568 × 320 touch viewports. The commands below regenerate the assertions and captures. [Test harness](../tests/after-hours.mjs)
 
-## Adversarial review
+## Jev during development
 
-Lena Ortiz, the selected first-session reviewer, challenged pause/input handling, the repeatable practice route, and tire feedback. Iteration 1 resolved seven findings. A fresh pass added reverse gate crossing, high-yaw exit rejection, bank preservation after a later impact, an early practice contact, and camera pointer cancellation. That pass had zero findings within scope across score and physics, course and HUD, and controls and camera. The ledger’s completion gate exited 0.
+The follow-up review used the examples in `research/typesafe-pages` at commit `78738f4` and OpenRouter Jev `typesafe/jev-1.14`. Its returned revision was `typesafe/jev-1.14-20261014`. Model calls belong to the review session. Players and local regression runs need only the game file or the tools listed below. [Pinned cookbook snapshots](https://github.com/WeBuildDatabases/jev-job-by-job/tree/78738f4c79833fa3bb14fd673268af1fd9fac602/research/typesafe-pages)
 
-Pinned OpenRouter Jev `typesafe/jev-1.14` returned `typesafe/jev-1.14-20261014`. On the fresh pass it supported all eight factual test claims. The patch-review rubrics escalated on the sanitized summary. The assessment checked the actual code, logs, and matched frames locally, including the numeric comparison and contact cases flagged for review. [Review ledger](/Users/nicolas/.codex/visualizations/2026/12/05/01a243e9-1193-7863-993b-f4821784455b/after-hours-review/review.json) · [Gate result](/Users/nicolas/.codex/visualizations/2026/12/05/01a243e9-1193-7863-993b-f4821784455b/after-hours-review/gate.log) · [Jev completion receipt](/Users/nicolas/.codex/visualizations/2026/12/05/01a243e9-1193-7863-993b-f4821784455b/after-hours-review/receipts/2-completion.json)
+| Recipe | Application in the After Hours review |
+| --- | --- |
+| [Guardrails](https://github.com/WeBuildDatabases/jev-job-by-job/blob/78738f4c79833fa3bb14fd673268af1fd9fac602/research/typesafe-pages/llm_guardrails.md) | `jev_screen` screened reference text on intake. Borderline results were inspected before the relevant recipe passages informed the review. |
+| [Semantic find](https://github.com/WeBuildDatabases/jev-job-by-job/blob/78738f4c79833fa3bb14fd673268af1fd9fac602/research/typesafe-pages/semantic_find.md) | `jg` found input and lifecycle code. `jev_find` found the candidate that explains how to reject a forced match. An absent-answer control ranked a winner too, so the existence check ruled out using it as evidence. |
+| [Citation check](https://github.com/WeBuildDatabases/jev-job-by-job/blob/78738f4c79833fa3bb14fd673268af1fd9fac602/research/typesafe-pages/citation_check.md) | The `audit` command checks local link targets. `jev_verify` checks claims against separate browser and rule logs, including unsupported and contradicted controls. |
+| [Parallel questions](https://github.com/WeBuildDatabases/jev-job-by-job/blob/78738f4c79833fa3bb14fd673268af1fd9fac602/research/typesafe-pages/parallel_questions.md) | Separate findings share a single claim-verification request. Each claim keeps its own verdict. The command runner records the real exits and the fresh review uses new checks. |
 
 ## Reproduce
 
-Run from the repository root. The browser commands use Playwright. Set `PLAYWRIGHT_MODULE` to an installed Playwright module file if it is outside this repository, and set `CHROME_PATH` to use an existing Chrome installation.
+Run from the repository root with Node.js and npm. Install Playwright and Chromium in a scratch directory. If Chromium is already available locally, set `CHROME_PATH` to its executable and skip the browser install command.
 
 ```sh
-git show 632e88b:2/after-hours.html > /tmp/after-hours-original.html
-node tests/after-hours.mjs rules /tmp/after-hours-original.html fresh
+review_dir=$(mktemp -d)
+npm install --prefix "$review_dir" playwright@1.65.2
+"$review_dir/node_modules/.bin/playwright" install chromium
+export PLAYWRIGHT_MODULE="$review_dir/node_modules/playwright/index.mjs"
+git show 632e88b:2/after-hours.html > "$review_dir/original.html"
+git show 3dac1dd:index.html > "$review_dir/baseline.html"
+node tests/after-hours.mjs rules "$review_dir/original.html" fresh
 node tests/after-hours.mjs browser fresh
-node tests/after-hours.mjs captures /tmp/after-hours-original.html /tmp/after-hours-captures
+node tests/after-hours.mjs browser cold-start
+node tests/after-hours.mjs captures "$review_dir/baseline.html" "$review_dir/captures"
+node tests/after-hours.mjs audit
 ```
