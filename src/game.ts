@@ -2,7 +2,6 @@ import type { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import type { DrivingInput } from "./physics.ts";
 import type { LessonStage } from "./rules.ts";
 import type { GarageObstacle } from "./scene.ts";
-import type { ThreeRuntime } from "./three.ts";
 import { GarageAudio } from "./audio.ts";
 import { DriftPhysics } from "./physics.ts";
 import {
@@ -56,7 +55,7 @@ declare global {
   }
 }
 
-const THREE = (globalThis as typeof globalThis & { THREE: ThreeRuntime }).THREE;
+const THREE = globalThis.THREE;
 const FIXED_STEP = 1 / 120;
 const spawn = { x: -15, z: -27, heading: 0 };
 

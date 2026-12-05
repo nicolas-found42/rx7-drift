@@ -1,7 +1,7 @@
 import type { BufferGeometry, Material, Mesh, Object3D, Texture } from "three";
 
 // The standalone HTML loads the pinned Three.js script before the game bundle.
-export type ThreeRuntime = typeof import("three");
+export type ThreeRuntime = typeof globalThis.THREE;
 
 export type MaterialMesh = Mesh<BufferGeometry, Material>;
 type MappableMaterial = Material & { map?: Texture | null };
