@@ -91,8 +91,11 @@ function buildGraph(ctx: AudioContext): AudioGraph {
   };
   const osc = (type: OscillatorType, frequency: number, dest: AudioNode, wave?: PeriodicWave) => {
     const source = ctx.createOscillator();
-    if (wave) source.setPeriodicWave(wave);
-    else source.type = type;
+    if (wave) {
+      source.setPeriodicWave(wave);
+    } else {
+      source.type = type;
+    }
     source.frequency.value = frequency;
     source.connect(dest);
     source.start();
@@ -103,9 +106,10 @@ function buildGraph(ctx: AudioContext): AudioGraph {
   // An intentionally soft harmonic series keeps it raspy without a piercing sawtooth.
   const real = new Float32Array(20),
     imag = new Float32Array(20);
-  for (let k = 1; k < 20; k++)
+  for (let k = 1; k < 20; k++) {
     imag[k] =
       (Math.exp(-k * 0.11) / Math.pow(k, 0.85)) * (k % 3 === 0 ? 0.6 : 1);
+  }
   const rotaryWave = ctx.createPeriodicWave(real, imag);
   const engineGain = gain(0);
   const engineLow = filter("lowpass", 1200, 0.5);
@@ -240,7 +244,9 @@ export class GarageAudio {
 
   async start() {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return false;
+    if (!AudioContext) {
+      return false;
+    }
     try {
       if (!this.graph) {
         const context = new AudioContext({ latencyHint: "interactive" });
@@ -252,7 +258,9 @@ export class GarageAudio {
         }
       }
       const { context } = this.graph;
-      if (context.state === "suspended") await context.resume();
+      if (context.state === "suspended") {
+        await context.resume();
+      }
       this.applyMaster();
       return context.state === "running";
     } catch {
@@ -262,7 +270,9 @@ export class GarageAudio {
 
   applyMaster() {
     const graph = this.graph;
-    if (!graph || graph.context.state !== "running") return;
+    if (!graph || graph.context.state !== "running") {
+      return;
+    }
     const time = graph.context.currentTime;
     const gain = graph.master.gain;
     gain.cancelScheduledValues(time);
@@ -279,7 +289,9 @@ export class GarageAudio {
   }
 
   setPaused(paused: boolean) {
-    if (this.paused === paused) return;
+    if (this.paused === paused) {
+      return;
+    }
     this.paused = paused;
     this.applyMaster();
   }
@@ -288,7 +300,9 @@ export class GarageAudio {
     dt = clamp(dt, 0, 0.1);
     this.elapsed += dt;
     const graph = this.graph;
-    if (this.paused || !graph || graph.context.state !== "running") return;
+    if (this.paused || !graph || graph.context.state !== "running") {
+      return;
+    }
     const now = graph.context.currentTime;
     const set = (param: AudioParam, target: number, smoothing = 0.045) =>
       param.setTargetAtTime(target, now, smoothing);
@@ -300,8 +314,9 @@ export class GarageAudio {
     const rev = (this.rpm - 800) / 8200;
     const hz = this.rpm / 30;
     const gear = finite(state.gear);
-    if (gear !== this.lastGear && this.lastGear > 0 && gear > 0)
+    if (gear !== this.lastGear && this.lastGear > 0 && gear > 0) {
       this.shiftDip = 0.1;
+    }
     this.lastGear = gear;
     this.shiftDip = Math.max(0, this.shiftDip - dt);
     const dip = this.shiftDip > 0 ? 0.68 : 1;

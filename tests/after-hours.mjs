@@ -25,12 +25,16 @@ function fixed(chain, count, car, handbrake = false) {
   const events = [];
   for (let i = 0; i < count; i++) {
     chain.step(tick, car, handbrake);
-    if (chain.event) events.push({event:chain.event,banked:chain.banked});
+    if (chain.event) {
+      events.push({event:chain.event,banked:chain.banked});
+    }
   }
   return events;
 }
 function rules(html, stock, fresh) {
-  for (const script of scripts(html)) new vm.Script(script);
+  for (const script of scripts(html)) {
+    new vm.Script(script);
+  }
   const slide = {speed:8,forwardSpeed:7.6,slipAngle:.31,yawRate:.5,skid:.65,contacted:false};
   const settled = {...slide,forwardSpeed:8,slipAngle:.025,yawRate:.10,skid:0};
   const chain = new DriftChain();
@@ -85,7 +89,9 @@ function rules(html, stock, fresh) {
     const p = new Physics();
     p.vz = 12;
     for (const [ticks,throttle,steer,handbrake] of scenario) {
-      for (let i=0;i<ticks;i++) p.update(tick,{throttle,steer,handbrake:!!handbrake});
+      for (let i=0;i<ticks;i++) {
+        p.update(tick,{throttle,steer,handbrake:!!handbrake});
+      }
     }
     return Math.abs(p.slipAngle)*180/Math.PI;
   };
@@ -129,8 +135,12 @@ async function open(browser, file, options = {}, deterministic = false, beforeLo
   const page = await browser.newPage({offline:true,viewport:{width:1280,height:720},...options});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  if (deterministic) await page.addInitScript(installReplayClock);
-  if (beforeLoad) await page.addInitScript(beforeLoad);
+  if (deterministic) {
+    await page.addInitScript(installReplayClock);
+  }
+  if (beforeLoad) {
+    await page.addInitScript(beforeLoad);
+  }
   await page.goto(pathToFileURL(resolve(file)).href);
   assert.deepEqual(errors,[]);
   assert.equal(await page.evaluate(() => window.__garage?.ready),true);
@@ -146,11 +156,17 @@ function play(page, stages, cadence = 2) {
     const garage = window.__garage;
     for (const [ticks, throttle, steer, handbrake = false, brake = 0] of stages) {
       const controls = { throttle, steer, handbrake, brake };
-      if (garage.step) garage.step(ticks / 120, controls); // Historical build.
-      else window.garageReplay.drive(ticks, controls, cadence);
+      if (garage.step) {
+        garage.step(ticks / 120, controls); // Historical build.
+      } else {
+        window.garageReplay.drive(ticks, controls, cadence);
+      }
     }
-    if (garage.render) garage.render();
-    else if (!stages.length) window.garageReplay.frame();
+    if (garage.render) {
+      garage.render();
+    } else if (!stages.length) {
+      window.garageReplay.frame();
+    }
     return garage.state;
   }, { stages, cadence });
 }
@@ -256,11 +272,15 @@ async function browserCases(browser, fresh) {
     ctx.fillRect = function(x,y,width,height) {
       const gate = this.fillStyle === '#ffe1a4' ? 'entry' :
         this.fillStyle.startsWith('rgba(249, 196, 102,') ? 'slide' : null;
-      if (gate) result[gate] = point(x+width/2,y+height/2);
+      if (gate) {
+        result[gate] = point(x+width/2,y+height/2);
+      }
       return fillRect.call(this,x,y,width,height);
     };
     ctx.moveTo = function(x,y) {
-      if (this.strokeStyle === '#d7f796' && this.getLineDash().length) exitStart = x;
+      if (this.strokeStyle === '#d7f796' && this.getLineDash().length) {
+        exitStart = x;
+      }
       if (this.fillStyle === '#ff694e') {
         result.car = point(0,0);
         result.nose = point(x,y);
@@ -268,8 +288,9 @@ async function browserCases(browser, fresh) {
       return moveTo.call(this,x,y);
     };
     ctx.lineTo = function(x,y) {
-      if (this.strokeStyle === '#d7f796' && this.getLineDash().length)
+      if (this.strokeStyle === '#d7f796' && this.getLineDash().length) {
         result.exit = point((exitStart+x)/2,y);
+      }
       return lineTo.call(this,x,y);
     };
     window.garageReplay.frame();
@@ -464,9 +485,14 @@ async function browserCases(browser, fresh) {
     await camera.mouse.move(600,400); await camera.mouse.down(); await camera.mouse.move(780,405,{steps:5});
     const dragged = await state(camera);
     assert.equal(dragged.cameraMode,mode);
-    if (mode !== 2) assert(Math.abs(dragged.orbitYaw)>1);
-    else assert.equal(dragged.orbitYaw,0);
-    if (fresh && mode === 1) await camera.locator('#view').dispatchEvent('pointercancel',{pointerId:1});
+    if (mode !== 2) {
+      assert(Math.abs(dragged.orbitYaw)>1);
+    } else {
+      assert.equal(dragged.orbitYaw,0);
+    }
+    if (fresh && mode === 1) {
+      await camera.locator('#view').dispatchEvent('pointercancel',{pointerId:1});
+    }
     await camera.mouse.up();
     await camera.waitForFunction(() => Math.abs(window.__garage.state.orbitYaw)<.06,undefined,{timeout:3000});
     await camera.keyboard.press('c');
@@ -552,7 +578,9 @@ async function auditGuide() {
     const path = join(root,name);
     const source = await readFile(path,'utf8');
     for (const [, href] of source.matchAll(/\]\(([^)]+)\)/g)) {
-      if (href.startsWith('https://') || href.startsWith('#')) continue;
+      if (href.startsWith('https://') || href.startsWith('#')) {
+        continue;
+      }
       const local = decodeURIComponent(href.split('#')[0]);
       assert(!isAbsolute(local) && !local.includes(':'), `${name} has a machine-specific link to ${local}`);
       await access(resolve(dirname(path),local));
@@ -580,7 +608,9 @@ async function coldStartCases(browser) {
   const noWebGL = await browser.newPage({offline:true,viewport:{width:320,height:240}});
   const remoteRequests = [];
   noWebGL.on('request', request => {
-    if (/^https?:/.test(request.url())) remoteRequests.push(request.url());
+    if (/^https?:/.test(request.url())) {
+      remoteRequests.push(request.url());
+    }
   });
   await noWebGL.addInitScript(() => {
     const prototype = HTMLCanvasElement.prototype;
@@ -636,7 +666,9 @@ async function reviewCases(browser, beforeFile) {
   await driving.locator('#practiceStart').click();
   const snapshots = [];
   for (const cadence of [1,2,5]) {
-    if (snapshots.length) await confirmRestart(driving);
+    if (snapshots.length) {
+      await confirmRestart(driving);
+    }
     const slide = await play(driving,approach,cadence);
     const tracks = await driving.evaluate(async () => {
       const { scene } = window.__garage;
@@ -647,7 +679,9 @@ async function reviewCases(browser, beforeFile) {
       const { position, aAlpha, aSize } = smoke.attributes;
       const lit = [];
       for (let i=0;i<aAlpha.count;i++) {
-        if (aAlpha.array[i] === 0) continue;
+        if (aAlpha.array[i] === 0) {
+          continue;
+        }
         lit.push(i, ...position.array.subarray(i*3,i*3+3), aAlpha.array[i], aSize.array[i]);
       }
       const [skidHash, smokeHash] = await Promise.all(
@@ -780,7 +814,9 @@ async function reviewCases(browser, beforeFile) {
       return render.apply(this,args);
     };
     try {
-      for (let i = 0; i < 30; i++) window.garageReplay.frame(2);
+      for (let i = 0; i < 30; i++) {
+        window.garageReplay.frame(2);
+      }
       const steady = {...count};
       window.dispatchEvent(new Event('resize'));
       window.garageReplay.frame(2);
@@ -809,7 +845,9 @@ async function reviewCases(browser, beforeFile) {
         return await page.evaluate(async () => {
           const signatures = [];
           window.__garage.scene.traverse(mesh => {
-            if (!mesh.isMesh) return;
+            if (!mesh.isMesh) {
+              return;
+            }
             signatures.push(Promise.all(Object.entries(mesh.geometry.attributes).map(
               async ([name,{array,itemSize}]) => [name,itemSize,array.length,
                 Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',array)))],
@@ -835,11 +873,17 @@ if (command === 'audit') {
 } else {
   const browser = await chromiumBrowser();
   try {
-    if (command === 'browser' && baseline === 'cold-start') await coldStartCases(browser);
-    else if (command === 'browser') await browserCases(browser,baseline === 'fresh');
-    else if (command === 'captures') await captures(browser,baseline,output);
-    else if (command === 'review') await reviewCases(browser,baseline);
-    else throw new Error('Use rules, browser, captures, review, or audit.');
+    if (command === 'browser' && baseline === 'cold-start') {
+      await coldStartCases(browser);
+    } else if (command === 'browser') {
+      await browserCases(browser,baseline === 'fresh');
+    } else if (command === 'captures') {
+      await captures(browser,baseline,output);
+    } else if (command === 'review') {
+      await reviewCases(browser,baseline);
+    } else {
+      throw new Error('Use rules, browser, captures, review, or audit.');
+    }
   } finally {
     await browser.close();
   }

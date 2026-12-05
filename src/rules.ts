@@ -86,7 +86,9 @@ export class DriftChain {
     }
     if (this.recovering) {
       this.recovery = this.controlled ? this.recovery + dt : 0;
-      if (this.recovery >= SETTLE_SECONDS) this.recovering = false;
+      if (this.recovery >= SETTLE_SECONDS) {
+        this.recovering = false;
+      }
       return;
     }
     this.scoring =
@@ -142,8 +144,9 @@ export class CornerLesson {
       this.stage === "complete" ||
       this.stage.startsWith("missed") ||
       this.stage === "contact"
-    )
+    ) {
       return;
+    }
     if (car.contacted) {
       this.stage = "contact";
       return;
@@ -155,9 +158,10 @@ export class CornerLesson {
       return x >= gate.minX && x <= gate.maxX;
     };
     const { entry, slide, exit } = practiceCourse;
-    if (this.stage === "entry" && crosses(entry))
+    if (this.stage === "entry" && crosses(entry)) {
       this.stage =
         inside(entry) && car.forwardSpeed > 2 ? "slide" : "missed-entry";
+    }
     if (
       this.stage === "slide" &&
       chain.scoring &&
@@ -169,9 +173,12 @@ export class CornerLesson {
       this.clipped = true;
       this.stage = "exit";
     }
-    if (!this.clipped && crosses(exit) && this.stage !== "missed-entry")
+    if (!this.clipped && crosses(exit) && this.stage !== "missed-entry") {
       this.stage = "missed-slide";
-    if (!this.clipped) return;
+    }
+    if (!this.clipped) {
+      return;
+    }
     if (
       chain.event === "unsettled" ||
       chain.event === "too-short" ||
@@ -188,6 +195,8 @@ export class CornerLesson {
       }
     }
     this.banked ||= chain.banked > 0;
-    if (this.exited && this.banked) this.stage = "complete";
+    if (this.exited && this.banked) {
+      this.stage = "complete";
+    }
   }
 }

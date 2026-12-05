@@ -48,7 +48,9 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
     const dx = b.x - a.x,
       dz = b.z - a.z,
       len = Math.hypot(dx, dz);
-    if (len < 0.035 || len > 2.5) return;
+    if (len < 0.035 || len > 2.5) {
+      return;
+    }
     const nx = (-dz / len) * width,
       nz = (dx / len) * width,
       i = skidIndex * 18,
@@ -87,7 +89,7 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
     smokeAlpha = new Float32Array(smokeCount),
     smokeSize = new Float32Array(smokeCount),
     smokeData: Array<SmokeParticle> = [];
-  for (let i = 0; i < smokeCount; i++)
+  for (let i = 0; i < smokeCount; i++) {
     smokeData.push({
       life: 0,
       x: 0,
@@ -97,6 +99,7 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       vz: 0,
       size: 0,
     });
+  }
   smokeGeo.setAttribute("position", new THREE.BufferAttribute(smokePos, 3));
   smokeGeo.setAttribute("aAlpha", new THREE.BufferAttribute(smokeAlpha, 1));
   smokeGeo.setAttribute("aSize", new THREE.BufferAttribute(smokeSize, 1));
@@ -125,7 +128,9 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
     const haze = clamp((Math.abs(physics.rearSlip) - 0.12) * 2.1, 0, 0.65);
     // Sample the 120 Hz simulation at 60 Hz, regardless of presentation cadence.
     skidSampleDue = !skidSampleDue;
-    if (!skid) lastTire[0] = lastTire[1] = null;
+    if (!skid) {
+      lastTire[0] = lastTire[1] = null;
+    }
     if (skid) {
       const s = Math.sin(physics.heading),
         c = Math.cos(physics.heading);
@@ -188,14 +193,18 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       smokeAlpha[i] = Math.min(1, p.life) * 0.27;
       smokeSize[i] = p.size;
     }
-    for (const a of Object.values(smokeGeo.attributes)) a.needsUpdate = true;
+    for (const a of Object.values(smokeGeo.attributes)) {
+      a.needsUpdate = true;
+    }
   }
 
   function reset() {
     skidCount = skidIndex = smokeNext = smokeEmit = 0;
     skidGeo.setDrawRange(0, 0);
     lastTire = [null, null];
-    for (const particle of smokeData) particle.life = 0;
+    for (const particle of smokeData) {
+      particle.life = 0;
+    }
     seed = initialSeed;
     skidSampleDue = false;
   }

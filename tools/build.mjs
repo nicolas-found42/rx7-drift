@@ -32,7 +32,9 @@ let html = template.replace(
 );
 for (const [name, source] of Object.entries(blocks)) {
   const marker = new RegExp(`^ +<!-- game-content:${name} -->$`, "m");
-  if (!marker.test(html)) throw new Error(`Missing build marker ${name}`);
+  if (!marker.test(html)) {
+    throw new Error(`Missing build marker ${name}`);
+  }
   html = html.replace(marker, () => source);
 }
 

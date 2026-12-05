@@ -19,7 +19,9 @@ export function mergeMeshGeometry(
       ? original.toNonIndexed()
       : original.clone();
     geometry.applyMatrix4(matrixOf(mesh));
-    if (!geometry.hasAttribute("normal")) geometry.computeVertexNormals();
+    if (!geometry.hasAttribute("normal")) {
+      geometry.computeVertexNormals();
+    }
     return geometry;
   });
   const count = geometries.reduce(
@@ -33,12 +35,16 @@ export function mergeMeshGeometry(
     let offset = 0;
     for (const geometry of geometries) {
       const attribute = geometry.getAttribute(name);
-      if (attribute) values.set(attribute.array, offset);
+      if (attribute) {
+        values.set(attribute.array, offset);
+      }
       offset += geometry.getAttribute("position").count * size;
     }
     merged.setAttribute(name, new THREE.BufferAttribute(values, size));
   }
-  for (const geometry of geometries) geometry.dispose();
+  for (const geometry of geometries) {
+    geometry.dispose();
+  }
   merged.computeBoundingSphere();
   return merged;
 }

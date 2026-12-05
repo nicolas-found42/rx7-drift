@@ -64,7 +64,9 @@ export function createRenderPass(
   mirror.layers.set(MAIN_VIEW);
 
   function hideInReflection(...meshes: Array<Object3D>) {
-    for (const mesh of meshes) mesh.layers.set(MAIN_VIEW);
+    for (const mesh of meshes) {
+      mesh.layers.set(MAIN_VIEW);
+    }
   }
   function render() {
     renderer.shadowMap.needsUpdate = true;

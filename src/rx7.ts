@@ -157,9 +157,13 @@ export function createRX7(THREE: ThreeRuntime) {
   }
   function poly(points: Array<Vector3Tuple>, material: Material, parent = shell) {
     const p = [];
-    for (const point of points) p.push(...point);
+    for (const point of points) {
+      p.push(...point);
+    }
     const indices = [];
-    for (let i = 1; i < points.length - 1; i++) indices.push(0, i, i + 1);
+    for (let i = 1; i < points.length - 1; i++) {
+      indices.push(0, i, i + 1);
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
     geo.setIndex(indices);
@@ -226,7 +230,9 @@ export function createRX7(THREE: ThreeRuntime) {
       }
     }
     const last = a.at(-1);
-    if (!last) throw new Error("Expected at least one body section.");
+    if (!last) {
+      throw new Error("Expected at least one body section.");
+    }
     return last[1];
   }
   function width(z: number) {
@@ -243,7 +249,9 @@ export function createRX7(THREE: ThreeRuntime) {
     );
   }
   const zs = [];
-  for (let j = 0; j <= 112; j++) zs.push(-2.17 + (4.32 * j) / 112);
+  for (let j = 0; j <= 112; j++) {
+    zs.push(-2.17 + (4.32 * j) / 112);
+  }
   // Body top and shoulders have smooth, compound curvature rather than box faces.
   const verts = [],
     idx = [],
@@ -255,12 +263,13 @@ export function createRX7(THREE: ThreeRuntime) {
       verts.push(width(z) * u, crown(z, u), z);
     }
   }
-  for (let j = 0; j < zs.length - 1; j++)
+  for (let j = 0; j < zs.length - 1; j++) {
     for (let i = 0; i < nAcross; i++) {
       const a = j * (nAcross + 1) + i,
         b = a + nAcross + 1;
       idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
+  }
   const topGeo = new THREE.BufferGeometry();
   topGeo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
   topGeo.setIndex(idx);
@@ -276,8 +285,9 @@ export function createRX7(THREE: ThreeRuntime) {
       let bottom = 0.275;
       for (const axle of [-1.225, 1.2]) {
         const dz = z - axle;
-        if (Math.abs(dz) < 0.382)
+        if (Math.abs(dz) < 0.382) {
           bottom = Math.max(bottom, 0.325 + Math.sqrt(0.382 * 0.382 - dz * dz));
+        }
       }
       const top = crown(z, s);
       bottom = Math.min(bottom, top - 0.016);
@@ -285,8 +295,11 @@ export function createRX7(THREE: ThreeRuntime) {
     }
     for (let j = 0; j < zs.length - 1; j++) {
       const a = j * 2;
-      if (s > 0) ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
-      else ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      if (s > 0) {
+        ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      } else {
+        ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
@@ -310,8 +323,9 @@ export function createRX7(THREE: ThreeRuntime) {
   roundedBox(1.52, 0.24, 0.13, 0.08, 0, 0.388, 2.042, paint);
   roundedBox(1.57, 0.31, 0.12, 0.09, 0, 0.424, -2.101, paint);
   roundedBox(1.12, 0.135, 0.025, 0.045, 0, 0.335, 2.115, shadow);
-  for (let i = -3; i <= 3; i++)
+  for (let i = -3; i <= 3; i++) {
     box(0.008, 0.12, 0.026, i * 0.14, 0.335, 2.132, trim);
+  }
   box(1.46, 0.026, 0.17, 0, 0.251, 2.065, trim);
   for (const s of [-1, 1]) {
     roundedBox(0.205, 0.063, 0.025, 0.02, s * 0.659, 0.433, 2.116, amber);
@@ -341,12 +355,13 @@ export function createRX7(THREE: ThreeRuntime) {
         );
       }
     }
-    for (let j = 0; j < nz; j++)
+    for (let j = 0; j < nz; j++) {
       for (let i = 0; i < nx; i++) {
         const a = j * (nx + 1) + i,
           b = a + nx + 1;
         ix.push(a, b, a + 1, a + 1, b, b + 1);
       }
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
     g.setIndex(ix);
@@ -464,13 +479,14 @@ export function createRX7(THREE: ThreeRuntime) {
       lensWhite,
     );
     headLights.push(lamp);
-    for (let i = -2; i <= 2; i++)
+    for (let i = -2; i <= 2; i++) {
       box(0.002, 0.087, 0.003, s * 0.563 + i * 0.049, 0.809, 1.747, polished);
+    }
     roundedBox(0.392, 0.013, 0.294, 0.006, s * 0.563, 0.903, 1.563, paint);
   }
   // FD's smoked rear panel and its four circular lamps.
   roundedBox(1.55, 0.226, 0.035, 0.095, 0, 0.65, -2.15, trim);
-  for (const s of [-1, 1])
+  for (const s of [-1, 1]) {
     for (const x of [0.362, 0.622]) {
       const lamp = mesh(
         new THREE.CylinderGeometry(0.087, 0.087, 0.022, 32),
@@ -484,7 +500,8 @@ export function createRX7(THREE: ThreeRuntime) {
       const ring = mesh(new THREE.TorusGeometry(0.056, 0.003, 4, 32), lensRed);
       ring.position.set(s * x, 0.652, -2.195);
     }
-  for (const s of [-1, 1])
+  }
+  for (const s of [-1, 1]) {
     roundedBox(
       0.085,
       0.045,
@@ -499,6 +516,7 @@ export function createRX7(THREE: ThreeRuntime) {
         roughness: 0.25,
       }),
     );
+  }
   // Procedural decals keep the deliverable independent of fonts, images or asset servers.
   function decal(
     w: number, h: number, x: number, y: number, z: number,
@@ -522,7 +540,9 @@ export function createRX7(THREE: ThreeRuntime) {
     });
     const m = mesh(new THREE.PlaneGeometry(w, h), mat);
     m.position.set(x, y, z);
-    if (rear) m.rotation.y = Math.PI;
+    if (rear) {
+      m.rotation.y = Math.PI;
+    }
     m.castShadow = false;
     return m;
   }
@@ -569,19 +589,22 @@ export function createRX7(THREE: ThreeRuntime) {
     support.rotation.x = 0.15;
   }
   roundedBox(1.67, 0.055, 0.255, 0.024, 0, 0.975, -1.795, paint);
-  for (const s of [-1, 1])
+  for (const s of [-1, 1]) {
     ellipsoid(s * 0.815, 0.977, -1.79, 0.063, 0.029, 0.126, paint);
+  }
   // Third brake light beneath the wing.
   const third = box(0.29, 0.018, 0.013, 0, 0.809, -1.988, lensRed);
   tailLights.push(third);
   box(1.3, 0.14, 3.45, 0, 0.304, -0.02, shadow);
   // Wheels: steer pivots are separate from X-axis rotating wheel assemblies.
-  for (const z of [1.2, -1.225])
+  for (const z of [1.2, -1.225]) {
     for (const s of [-1, 1]) {
       const pivot = new THREE.Group();
       pivot.position.set(s * 0.858, 0.325, z);
       group.add(pivot);
-      if (z > 0) frontWheels.push(pivot);
+      if (z > 0) {
+        frontWheels.push(pivot);
+      }
       const wheel = new THREE.Group();
       pivot.add(wheel);
       wheels.push(wheel);
@@ -682,6 +705,7 @@ export function createRX7(THREE: ThreeRuntime) {
       // Calipers stay stationary while the wheel spins.
       box(0.045, 0.13, 0.07, s * 0.101, 0.13, -0.09, redDark, pivot);
     }
+  }
   // Batch rigid pieces by material. This preserves suspension, steering and wheel
   // animation while reducing the tiny trim pieces to a handful of draw calls.
   function batchRigidParts(parent: Group, exclude = new Set<Object3D>()) {
@@ -691,8 +715,9 @@ export function createRX7(THREE: ThreeRuntime) {
         !isSingleMaterialMesh(child) ||
         exclude.has(child) ||
         child.material.map
-      )
+      ) {
         continue;
+      }
       const key = child.material.uuid;
       const parts = sets.get(key);
       if (parts) {
@@ -702,7 +727,9 @@ export function createRX7(THREE: ThreeRuntime) {
       }
     }
     for (const parts of sets.values()) {
-      if (parts.length < 2) continue;
+      if (parts.length < 2) {
+        continue;
+      }
       const geo = mergeMeshGeometry(THREE, parts, localMatrix, [
         "position",
         "normal",
@@ -719,7 +746,9 @@ export function createRX7(THREE: ThreeRuntime) {
     }
   }
   batchRigidParts(shell, new Set([...tailLights, ...headLights]));
-  for (const wheel of wheels) batchRigidParts(wheel);
+  for (const wheel of wheels) {
+    batchRigidParts(wheel);
+  }
   group.userData = {
     name: "Mazda RX-7 FD3S",
     length: 4.32,

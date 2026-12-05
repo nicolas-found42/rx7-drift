@@ -61,7 +61,9 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
   function poly(points: Array<Vector3Tuple>, mat: Material) {
     const p = points.flat(),
       i = [];
-    for (let n = 1; n < points.length - 1; n++) i.push(0, n, n + 1);
+    for (let n = 1; n < points.length - 1; n++) {
+      i.push(0, n, n + 1);
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
     g.setIndex(i);
@@ -89,7 +91,7 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
     [2.2, 0.69, 0.535],
   ];
   function sample(z: number, col: 1 | 2) {
-    for (let i = 1; i < section.length; i++)
+    for (let i = 1; i < section.length; i++) {
       if (z <= section[i][0]) {
         const t = (z - section[i - 1][0]) / (section[i][0] - section[i - 1][0]);
         return THREE.MathUtils.lerp(
@@ -98,6 +100,7 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
           Math.max(0, t),
         );
       }
+    }
     const last = section.at(-1);
     if (!last) {
       throw new Error("Expected at least one body section.");
@@ -117,12 +120,13 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
       p.push(w * u, h - 0.055 * Math.pow(Math.abs(u), 4), z);
     }
   }
-  for (let j = 0; j < nz; j++)
+  for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
       const a = j * (nx + 1) + i,
         b = a + nx + 1;
       idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
   g.setIndex(idx);
@@ -136,8 +140,9 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
       let low = 0.285;
       for (const axle of [-1.3, 1.3]) {
         const dz = z - axle;
-        if (Math.abs(dz) < 0.363)
+        if (Math.abs(dz) < 0.363) {
           low = Math.max(low, 0.323 + Math.sqrt(0.363 * 0.363 - dz * dz));
+        }
       }
       const high = sample(z, 2) - 0.055;
       low = Math.min(low, high - 0.014);
@@ -145,8 +150,11 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
     }
     for (let j = 0; j < nz; j++) {
       const a = j * 2;
-      if (s > 0) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
-      else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      if (s > 0) {
+        idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      } else {
+        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
     }
     const side = new THREE.BufferGeometry();
     side.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
@@ -186,12 +194,13 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
         );
       }
     }
-    for (let j = 0; j < nz; j++)
+    for (let j = 0; j < nz; j++) {
       for (let i = 0; i < nx; i++) {
         const a = j * (nx + 1) + i,
           b = a + nx + 1;
         idx.push(a, b, a + 1, a + 1, b, b + 1);
       }
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
     g.setIndex(idx);
@@ -222,7 +231,7 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
     box(0.15, 0.014, 0.095, s * 0.9, 0.875, 0.75, trim);
   }
   box(1.42, 0.12, 3.55, 0, 0.294, 0, trim);
-  for (const z of [-1.3, 1.3])
+  for (const z of [-1.3, 1.3]) {
     for (const s of [-1, 1]) {
       const tire = add(
         new THREE.CylinderGeometry(0.323, 0.323, 0.21, 20),
@@ -259,11 +268,14 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
         spoke.rotation.x = -a;
       }
     }
+  }
   // One mesh per material, so the distant cars cost eight draw calls apiece.
   const sets = new Map<string, Array<MaterialMesh>>();
   // Every child was added by add(), which creates a single-material mesh.
   for (const child of group.children) {
-    if (!isSingleMaterialMesh(child)) continue;
+    if (!isSingleMaterialMesh(child)) {
+      continue;
+    }
     const key = child.material.uuid;
     const parts = sets.get(key);
     if (parts) {
@@ -273,7 +285,9 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
     }
   }
   for (const parts of sets.values()) {
-    if (parts.length < 2) continue;
+    if (parts.length < 2) {
+      continue;
+    }
     const geo = mergeMeshGeometry(THREE, parts, localMatrix, [
       "position",
       "normal",

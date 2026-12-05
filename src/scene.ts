@@ -359,7 +359,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
       h = 9 + rnd() * 32,
       w = 4 + rnd() * 9;
     box(x, h / 2 - 6, z, w, h, 7, cityMat);
-    for (let r = 0; r < 5; r++)
+    for (let r = 0; r < 5; r++) {
       box(
         x - s * (w / 2 + 0.02),
         3 + r * 2.5,
@@ -369,6 +369,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
         3 + rnd() * 2,
         cityWindow,
       );
+    }
   }
   box(7, 11, 65, 5, 28, 7, cityMat);
   sign(
@@ -388,7 +389,9 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
   for (let z = -40; z <= 40; z += 16) {
     box(0, 6.65, z, W, 0.55, 0.85, mats.concrete);
   }
-  for (const x of [-25, 0, 25]) box(x, 6.57, 0, 0.48, 0.38, L, mats.concrete);
+  for (const x of [-25, 0, 25]) {
+    box(x, 6.57, 0, 0.48, 0.38, L, mats.concrete);
+  }
   for (const x of [-33, -32.65]) {
     const pipe = new THREE.Mesh(
       new THREE.CylinderGeometry(0.075, 0.075, L, 8),
@@ -398,8 +401,9 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     pipe.position.set(x, 6.25, 0);
     environment.add(pipe);
   }
-  for (let z = -40; z < 45; z += 8)
+  for (let z = -40; z < 45; z += 8) {
     box(-32.8, 6.15, z, 1.2, 0.08, 0.08, mats.metal);
+  }
 
   // Pillars and protectors, with painted hazard bands and large wayfinding numbers.
   const hc = canvas(128, 256),
@@ -424,7 +428,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     box(x, 3.35, z, 1.35, 6.7, 1.35, mats.concrete, true);
     box(x, 0.65, z, 1.43, 1.3, 1.43, hazard);
     box(x, 1.48, z, 1.39, 0.24, 1.39, mats.red);
-    for (const s of [-1, 1])
+    for (const s of [-1, 1]) {
       sign(
         "B2",
         String(++columnNo).padStart(2, "0") + " / SHUTO",
@@ -437,16 +441,27 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
         "#a93d34",
         "#e9e8d7",
       );
+    }
     obstacle(x, z, 0.74, 0.74, 6.8, "column");
   }
-  for (const x of [-28, 28]) for (const z of [-29, 0, 29]) column(x, z);
+  for (const x of [-28, 28]) {
+    for (const z of [-29, 0, 29]) {
+      column(x, z);
+    }
+  }
   // A protected island gives the player something to link long slides around.
   box(0, 0.14, 0, 10.6, 0.28, 29.2, mats.dark, true);
   box(0, 0.3, 0, 9.9, 0.16, 28.5, mats.concrete);
-  for (const x of [-5.2, 5.2]) box(x, 0.24, 0, 0.15, 0.16, 29, mats.yellow);
-  for (const z of [-14.5, 14.5]) box(0, 0.24, z, 10.4, 0.16, 0.15, mats.yellow);
+  for (const x of [-5.2, 5.2]) {
+    box(x, 0.24, 0, 0.15, 0.16, 29, mats.yellow);
+  }
+  for (const z of [-14.5, 14.5]) {
+    box(0, 0.24, z, 10.4, 0.16, 0.15, mats.yellow);
+  }
   obstacle(0, 0, 5.36, 14.7, 0.4, "island");
-  for (const z of [-12, 0, 12]) column(0, z);
+  for (const z of [-12, 0, 12]) {
+    column(0, z);
+  }
   for (const x of [-3.1, 3.1]) {
     box(x, 0.55, 0, 0.3, 0.6, 21, mats.metal);
     box(x, 0.8, 0, 0.55, 0.08, 21, mats.white);
@@ -519,12 +534,13 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
 
   // Fixtures are steady: no random light modulation or animated emissive flicker.
   const lightPositions = [];
-  for (const x of [-16, 16])
+  for (const x of [-16, 16]) {
     for (let z = -36; z <= 36; z += 12) {
       box(x, 6.43, z, 4.1, 0.16, 0.55, mats.black);
       box(x, 6.32, z, 3.8, 0.055, 0.28, mats.light);
       lightPositions.push([x, z]);
     }
+  }
   const hemi = new THREE.HemisphereLight(0xc6_e2_ec, 0x49_4b_46, 2.05);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xdd_ee_e3, 2.7);
@@ -595,7 +611,11 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     band.position.set(x, 0.4, z);
     environment.add(band);
   }
-  for (const x of [-6.2, 6.2]) for (const z of [-15.6, 15.6]) cone(x, z);
+  for (const x of [-6.2, 6.2]) {
+    for (const z of [-15.6, 15.6]) {
+      cone(x, z);
+    }
+  }
   function parked(x: number, z: number, color: number, heading: number) {
     const group = createParkedCar(THREE, color);
     group.position.set(x, 0, z);
@@ -626,8 +646,9 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
   obstacle(34.7, 39, 0.65, 0.58, 2.7, "vending");
   obstacle(36.2, 39, 0.57, 0.45, 2, "cabinet");
   box(-30, 2.7, -45.55, 9, 5.4, 0.1, mats.metal);
-  for (let y = 0.4; y < 5.3; y += 0.27)
+  for (let y = 0.4; y < 5.3; y += 0.27) {
     box(-30, y, -45.47, 8.8, 0.028, 0.05, mats.dark);
+  }
 
   // Combine static pieces by material to keep both views inexpensive on small GPUs.
   function batchEnvironment() {
@@ -639,7 +660,9 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
       parts: Array<MaterialMesh>;
     }>();
     environment.traverse((m) => {
-      if (!isSingleMaterialMesh(m) || m === floor) return;
+      if (!isSingleMaterialMesh(m) || m === floor) {
+        return;
+      }
       const key = m.material.uuid + ":" + m.castShadow + ":" + m.receiveShadow;
       const bucket = buckets.get(key);
       if (bucket) {

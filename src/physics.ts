@@ -103,10 +103,14 @@ export class DriftPhysics {
     dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
     const count = Math.max(1, Math.ceil(dt * 120));
     const step = dt / count;
-    for (let i = 0; i < count; i++) this._step(step, input, obstacles);
+    for (let i = 0; i < count; i++) {
+      this._step(step, input, obstacles);
+    }
   }
   _step(dt: number, input: Partial<DrivingInput>, obstacles: ReadonlyArray<CollisionBox>) {
-    if (dt === 0) return;
+    if (dt === 0) {
+      return;
+    }
     const throttle = clamp(input.throttle || 0, 0, 1);
     const brake = clamp(input.brake || 0, 0, 1);
     const steer = clamp(input.steer || 0, -1, 1);
@@ -129,8 +133,11 @@ export class DriftPhysics {
       dt,
     );
     // Holding the brake after stopping selects reverse, without an abrupt reversal.
-    if (brake > 0.2 && throttle < 0.05 && u < 0.45) this._reverseHold += dt;
-    else this._reverseHold = 0;
+    if (brake > 0.2 && throttle < 0.05 && u < 0.45) {
+      this._reverseHold += dt;
+    } else {
+      this._reverseHold = 0;
+    }
     const reverse =
       (this._reverseHold > 0.32 || u < -0.6) && brake > 0.1 && throttle < 0.1;
     const direction = reverse ? -1 : 1;
@@ -172,7 +179,9 @@ export class DriftPhysics {
       driveInput *
       (reverse ? 2600 : 5300 / (1 + Math.abs(u) * 0.028)) *
       speedFalloff;
-    if (this._shiftCooldown > 0.16 && !reverse) driveForce *= 0.44;
+    if (this._shiftCooldown > 0.16 && !reverse) {
+      driveForce *= 0.44;
+    }
     const rolling =
       Math.abs(u) > 0.02 ? Math.sign(u) * (155 + 0.47 * u * u) : 0;
     const braking = brakeInput * 10_800 * clamp(u / 0.45, -1, 1);
@@ -312,8 +321,9 @@ export class DriftPhysics {
         if (
           Math.abs(dx) > obstacle.hx + 2.4 ||
           Math.abs(dz) > obstacle.hz + 2.4
-        )
+        ) {
           continue;
+        }
         let depth = Infinity,
           nx = 0,
           nz = 0,
@@ -337,7 +347,9 @@ export class DriftPhysics {
             nz = az * sign;
           }
         }
-        if (!overlap) continue;
+        if (!overlap) {
+          continue;
+        }
         touched = this.contacted = true;
         this.x += nx * (depth + 0.003);
         this.z += nz * (depth + 0.003);
@@ -361,7 +373,9 @@ export class DriftPhysics {
           }
         }
       }
-      if (!touched) break;
+      if (!touched) {
+        break;
+      }
     }
   }
   snapshot() {
