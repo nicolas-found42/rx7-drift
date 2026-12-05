@@ -77,7 +77,7 @@ export class DriftChain {
         : "";
     if (invalid) {
       if (!this.recovering || this.points > 0) {
-        this.event = this.points > 0 ? (invalid + "-lost") as `${typeof invalid}-lost` : invalid;
+        this.event = this.points > 0 ? `${invalid}-lost` : invalid;
       }
       this.recovering = true;
       this.recovery = 0;

@@ -1,5 +1,6 @@
 import type { BufferGeometry, Material, Vector3Tuple } from "three";
 import type { MaterialMesh, ThreeRuntime } from "./three.ts";
+import { isSingleMaterialMesh } from "./three.ts";
 import { localMatrix, mergeMeshGeometry } from "./mesh-merge.ts";
 
 /* A compact procedural Japanese sedan, with batched static geometry. */
@@ -257,7 +258,8 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
   // One mesh per material, so the distant cars cost eight draw calls apiece.
   const sets = new Map<string, Array<MaterialMesh>>();
   // Every child was added by add(), which creates a single-material mesh.
-  for (const child of group.children as Array<MaterialMesh>) {
+  for (const child of group.children) {
+    if (!isSingleMaterialMesh(child)) continue;
     const key = child.material.uuid;
     if (!sets.has(key)) sets.set(key, []);
     sets.get(key)!.push(child);

@@ -1926,7 +1926,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   var clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   var finite = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
   function buildGraph(ctx) {
-    const graph = { context: ctx };
     const gain = (value) => {
       const g = ctx.createGain();
       g.gain.value = value;
@@ -1939,7 +1938,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       f.Q.value = q;
       return f;
     };
-    graph.master = gain(0);
+    const master = gain(0);
     const bus = gain(0.9);
     const compressor = ctx.createDynamicsCompressor();
     compressor.threshold.value = -19;
@@ -1948,8 +1947,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     compressor.attack.value = 8e-3;
     compressor.release.value = 0.22;
     bus.connect(compressor);
-    compressor.connect(graph.master);
-    graph.master.connect(ctx.destination);
+    compressor.connect(master);
+    master.connect(ctx.destination);
     let seed = 723981;
     const random = () => {
       seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
@@ -1987,56 +1986,56 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     for (let k = 1; k < 20; k++)
       imag[k] = Math.exp(-k * 0.11) / Math.pow(k, 0.85) * (k % 3 === 0 ? 0.6 : 1);
     const rotaryWave = ctx.createPeriodicWave(real, imag);
-    graph.engineGain = gain(0);
-    graph.engineLow = filter("lowpass", 1200, 0.5);
+    const engineGain = gain(0);
+    const engineLow = filter("lowpass", 1200, 0.5);
     const engineHigh = filter("highpass", 43, 0.7);
-    graph.engineGain.connect(graph.engineLow);
-    graph.engineLow.connect(engineHigh);
+    engineGain.connect(engineLow);
+    engineLow.connect(engineHigh);
     engineHigh.connect(bus);
     const exhaustMix = gain(0.78);
-    exhaustMix.connect(graph.engineGain);
-    graph.exhaust = osc("sine", 32, exhaustMix, rotaryWave);
+    exhaustMix.connect(engineGain);
+    const exhaust = osc("sine", 32, exhaustMix, rotaryWave);
     const bodyMix = gain(0.32);
-    bodyMix.connect(graph.engineGain);
-    graph.bodyTone = osc("triangle", 16, bodyMix);
+    bodyMix.connect(engineGain);
+    const bodyTone = osc("triangle", 16, bodyMix);
     const harmonicMix = gain(0.16);
-    harmonicMix.connect(graph.engineGain);
-    graph.harmonic = osc("sine", 96, harmonicMix);
-    graph.burbleDepth = gain(9e-3);
-    graph.burble = osc("sine", 10.5, graph.burbleDepth);
-    graph.burbleDepth.connect(graph.engineGain.gain);
-    graph.raspGain = gain(0);
-    graph.raspFilter = filter("bandpass", 650, 0.55);
-    noise(graph.raspFilter);
-    graph.raspFilter.connect(graph.raspGain);
-    graph.raspGain.connect(bus);
-    graph.whineGain = gain(0);
-    graph.whine = osc("sine", 180, graph.whineGain);
-    graph.whineGain.connect(bus);
-    graph.tireGain = gain(0);
-    graph.tireFilter = filter("bandpass", 1100, 0.8);
-    noise(graph.tireFilter);
-    graph.tireFilter.connect(graph.tireGain);
-    graph.tireGain.connect(bus);
-    graph.squealGain = gain(0);
-    graph.squealA = osc("sine", 880, graph.squealGain);
+    harmonicMix.connect(engineGain);
+    const harmonic = osc("sine", 96, harmonicMix);
+    const burbleDepth = gain(9e-3);
+    const burble = osc("sine", 10.5, burbleDepth);
+    burbleDepth.connect(engineGain.gain);
+    const raspGain = gain(0);
+    const raspFilter = filter("bandpass", 650, 0.55);
+    noise(raspFilter);
+    raspFilter.connect(raspGain);
+    raspGain.connect(bus);
+    const whineGain = gain(0);
+    const whine = osc("sine", 180, whineGain);
+    whineGain.connect(bus);
+    const tireGain = gain(0);
+    const tireFilter = filter("bandpass", 1100, 0.8);
+    noise(tireFilter);
+    tireFilter.connect(tireGain);
+    tireGain.connect(bus);
+    const squealGain = gain(0);
+    const squealA = osc("sine", 880, squealGain);
     const squealBMix = gain(0.36);
-    squealBMix.connect(graph.squealGain);
-    graph.squealB = osc("sine", 1150, squealBMix);
-    graph.squealGain.connect(bus);
-    graph.rollGain = gain(0);
+    squealBMix.connect(squealGain);
+    const squealB = osc("sine", 1150, squealBMix);
+    squealGain.connect(bus);
+    const rollGain = gain(0);
     const rollFilter = filter("lowpass", 260, 0.6);
     noise(rollFilter);
-    rollFilter.connect(graph.rollGain);
-    graph.rollGain.connect(bus);
-    graph.hitGain = gain(0);
+    rollFilter.connect(rollGain);
+    rollGain.connect(bus);
+    const hitGain = gain(0);
     const hitLow = filter("lowpass", 900, 0.55);
     noise(hitLow);
-    hitLow.connect(graph.hitGain);
-    graph.hitGain.connect(bus);
-    graph.thudGain = gain(0);
-    graph.thud = osc("sine", 68, graph.thudGain);
-    graph.thudGain.connect(bus);
+    hitLow.connect(hitGain);
+    hitGain.connect(bus);
+    const thudGain = gain(0);
+    const thud = osc("sine", 68, thudGain);
+    thudGain.connect(bus);
     const room = ctx.createConvolver();
     const impulse = ctx.createBuffer(
       2,
@@ -2064,7 +2063,30 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     bus.connect(room);
     room.connect(wet);
     wet.connect(compressor);
-    return graph;
+    return {
+      context: ctx,
+      master,
+      engineGain,
+      engineLow,
+      exhaust,
+      bodyTone,
+      harmonic,
+      burbleDepth,
+      burble,
+      raspGain,
+      raspFilter,
+      whineGain,
+      whine,
+      tireGain,
+      tireFilter,
+      squealGain,
+      squealA,
+      squealB,
+      rollGain,
+      hitGain,
+      thudGain,
+      thud
+    };
   }
   var GarageAudio = class {
     constructor() {
@@ -2508,7 +2530,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const invalid = car.contacted ? "contact" : car.speed > 2 && (angle >= 1.24 || car.forwardSpeed <= 0) ? "uncontrolled" : "";
       if (invalid) {
         if (!this.recovering || this.points > 0) {
-          this.event = this.points > 0 ? invalid + "-lost" : invalid;
+          this.event = this.points > 0 ? `${invalid}-lost` : invalid;
         }
         this.recovering = true;
         this.recovery = 0;
@@ -2588,6 +2610,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (this.exited && this.banked) this.stage = "complete";
     }
   };
+
+  // src/three.ts
+  function isSingleMaterialMesh(object) {
+    return "isMesh" in object && object.isMesh === true && "material" in object && !Array.isArray(object.material);
+  }
 
   // src/mesh-merge.ts
   var attributeSize = { position: 3, normal: 3, uv: 2 };
@@ -3232,7 +3259,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function batchRigidParts(parent, exclude = /* @__PURE__ */ new Set()) {
       const sets = /* @__PURE__ */ new Map();
       for (const child of parent.children) {
-        if (!child.isMesh || exclude.has(child) || Array.isArray(child.material) || child.material.map)
+        if (!isSingleMaterialMesh(child) || exclude.has(child) || child.material.map)
           continue;
         const key = child.material.uuid;
         if (!sets.has(key)) sets.set(key, []);
@@ -3502,6 +3529,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     const sets = /* @__PURE__ */ new Map();
     for (const child of group.children) {
+      if (!isSingleMaterialMesh(child)) continue;
       const key = child.material.uuid;
       if (!sets.has(key)) sets.set(key, []);
       sets.get(key).push(child);
@@ -4341,7 +4369,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       environment.updateMatrixWorld(true);
       const buckets = /* @__PURE__ */ new Map();
       environment.traverse((m) => {
-        if (!m.isMesh || m === floor || Array.isArray(m.material)) return;
+        if (!isSingleMaterialMesh(m) || m === floor) return;
         const key = m.material.uuid + ":" + m.castShadow + ":" + m.receiveShadow;
         if (!buckets.has(key))
           buckets.set(key, {
@@ -4490,12 +4518,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   var THREE = globalThis.THREE;
   var FIXED_STEP = 1 / 120;
   var spawn = { x: -15, z: -27, heading: 0 };
-  var $ = (id) => document.getElementById(id);
+  function $(id, tag) {
+    const element = document.getElementById(id);
+    if (!element) throw new Error(`Missing game element #${id}.`);
+    if (tag && (element.localName !== tag || element.namespaceURI !== "http://www.w3.org/1999/xhtml")) {
+      throw new Error(`Expected #${id} to be an HTML ${tag} element.`);
+    }
+    return element;
+  }
+  function isElement(target) {
+    return target !== null && "nodeType" in target && target.nodeType === Node.ELEMENT_NODE;
+  }
+  function isFocusable(element) {
+    return element !== null && "focus" in element && typeof element.focus === "function";
+  }
   var clamp4 = (x, a, b) => Math.max(a, Math.min(b, x));
-  var view = $("view");
+  var view = $("view", "canvas");
   var modal = $("modal");
   var welcome = $("welcome");
-  var restartDialog = $("restartDialog");
+  var restartDialog = $("restartDialog", "dialog");
   var lookControls = $("lookControls");
   var background = [document.querySelector(".tools"), $("touch"), view];
   var garageFailed = false;
@@ -4558,7 +4599,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       modal.classList.toggle("hidden", !paused);
       for (const area of background) area.inert = paused || !running;
       const canOrbit = running && !paused && cameraMode !== 2;
-      $("look").disabled = cameraMode === 2;
+      $("look", "button").disabled = cameraMode === 2;
       if (!canOrbit) lookControls.hidePopover?.();
       view.classList.toggle("orbit-ready", canOrbit);
     }, switchRun = function(next) {
@@ -4598,7 +4639,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }, pause = function(show) {
       if (garageFailed || paused === show) return;
-      if (show) focusBeforePause = document.activeElement;
+      if (show) {
+        const active = document.activeElement;
+        focusBeforePause = isFocusable(active) ? active : null;
+      }
       paused = show;
       clearInput();
       endOrbit(true);
@@ -4896,7 +4940,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       ).padStart(2, "0") + "\xB0";
       $("gripLabel").textContent = chain.scoring ? "SCORING" : chain.recovering ? "RECOVER" : physics.skid > 0.22 ? "SLIDE" : "GRIP";
       $("gripLabel").style.color = physics.skid > 0.22 ? "#d7f796" : "#9eafb5";
-      $("rpmValue").textContent = Math.round(physics.rpm);
+      $("rpmValue").textContent = String(Math.round(physics.rpm));
       $("tachTrack").style.setProperty(
         "--rpm-fill",
         `${clamp4(physics.rpm / 8500, 0, 1) * 100}%`
@@ -5037,7 +5081,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const code = event.code;
       if (code === "Tab" && paused) {
         const stops = [...modal.querySelectorAll("button, summary")];
-        const index = stops.indexOf(document.activeElement);
+        const active = document.activeElement;
+        const index = stops.findIndex((stop) => stop === active);
         if (index < 0 || (event.shiftKey ? index === 0 : index === stops.length - 1)) {
           event.preventDefault();
           stops[event.shiftKey ? stops.length - 1 : 0].focus();
@@ -5050,9 +5095,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (!event.repeat) pause(!paused);
         return;
       }
-      const button = event.target.closest?.(
-        "button, a[href], input, select, textarea"
-      );
+      const target2 = event.target;
+      const button = isElement(target2) ? target2.closest("button, a[href], input, select, textarea") : null;
       if (button && (code === "Space" || code === "Enter" || code === "NumpadEnter")) {
         if (running && !paused && button.dataset.control) {
           event.preventDefault();
@@ -5116,7 +5160,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     for (const button of lookControls.querySelectorAll("[data-look]")) {
       button.addEventListener("click", () => {
         if (!running || paused || cameraMode === 2) return;
-        const direction = { left: 1, center: 0, right: -1 }[button.dataset.look];
+        const look = button.dataset.look;
+        const direction = look === "left" ? 1 : look === "right" ? -1 : 0;
         orbitYaw = direction ? clamp4(orbitYaw + direction * Math.PI / 4, -Math.PI, Math.PI) : 0;
         orbitSelected = orbitYaw !== 0;
         if (reducedMotion.matches) cameraSnap = true;
@@ -5154,7 +5199,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     };
     let cameraSnap = true;
     const desired = new THREE.Vector3(), target = new THREE.Vector3();
-    const mg = $("map").getContext("2d");
+    const mg = $("map", "canvas").getContext("2d");
     let hudClock = 0;
     let lastTime = performance.now(), accumulator = 0, frames = 0, simSteps = 0;
     const frameTimes = [];

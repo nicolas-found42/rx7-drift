@@ -8,7 +8,8 @@ import type {
   Vector2Tuple,
   Vector3Tuple,
 } from "three";
-import type { MaterialMesh, SceneObject, ThreeRuntime } from "./three.ts";
+import type { MaterialMesh, ThreeRuntime } from "./three.ts";
+import { isSingleMaterialMesh } from "./three.ts";
 import { localMatrix, mergeMeshGeometry } from "./mesh-merge.ts";
 
 /* Procedural FD3S RX-7. All geometry and decals are generated locally. */
@@ -684,17 +685,16 @@ export function createRX7(THREE: ThreeRuntime) {
   // animation while reducing the tiny trim pieces to a handful of draw calls.
   function batchRigidParts(parent: Group, exclude = new Set<Object3D>()) {
     const sets = new Map<string, Array<MaterialMesh>>();
-    for (const child of parent.children as Array<SceneObject>) {
+    for (const child of parent.children) {
       if (
-        !child.isMesh ||
+        !isSingleMaterialMesh(child) ||
         exclude.has(child) ||
-        Array.isArray(child.material) ||
         child.material.map
       )
         continue;
       const key = child.material.uuid;
       if (!sets.has(key)) sets.set(key, []);
-      sets.get(key)!.push(child as MaterialMesh);
+      sets.get(key)!.push(child);
     }
     for (const parts of sets.values()) {
       if (parts.length < 2) continue;

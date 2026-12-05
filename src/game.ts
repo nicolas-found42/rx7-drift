@@ -59,13 +59,32 @@ const THREE = globalThis.THREE;
 const FIXED_STEP = 1 / 120;
 const spawn = { x: -15, z: -27, heading: 0 };
 
-const $ = (id: string) => document.getElementById(id)!,
-  clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
-const view = $("view") as HTMLCanvasElement,
+function $(id: string): HTMLElement;
+function $<Tag extends keyof HTMLElementTagNameMap>(
+  id: string,
+  tag: Tag,
+): HTMLElementTagNameMap[Tag];
+function $(id: string, tag?: keyof HTMLElementTagNameMap): HTMLElement {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing game element #${id}.`);
+  if (tag && (element.localName !== tag || element.namespaceURI !== "http://www.w3.org/1999/xhtml")) {
+    throw new Error(`Expected #${id} to be an HTML ${tag} element.`);
+  }
+  return element;
+}
+function isElement(target: EventTarget | null): target is Element {
+  return target !== null && "nodeType" in target && target.nodeType === Node.ELEMENT_NODE;
+}
+type FocusableElement = Element & Pick<HTMLElement, "focus">;
+function isFocusable(element: Element | null): element is FocusableElement {
+  return element !== null && "focus" in element && typeof element.focus === "function";
+}
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+const view = $("view", "canvas"),
   modal = $("modal"),
   welcome = $("welcome"),
-  restartDialog = $("restartDialog") as HTMLDialogElement,
-  lookControls = $("lookControls") as LookControls;
+  restartDialog = $("restartDialog", "dialog"),
+  lookControls: LookControls = $("lookControls");
 const background = [document.querySelector<HTMLElement>(".tools")!, $("touch"), view];
 let garageFailed = false;
 function fail(title: string, message: string) {
@@ -139,7 +158,7 @@ try {
   let best = 0,
     toastUntil = 0;
   let currentInput = neutral,
-    focusBeforePause: HTMLElement | SVGElement | null = null;
+    focusBeforePause: FocusableElement | null = null;
   let orbit: CameraDrag | null = null,
     orbitSelected = false,
     orbitYaw = 0;
@@ -216,7 +235,7 @@ try {
     modal.classList.toggle("hidden", !paused);
     for (const area of background) area.inert = paused || !running;
     const canOrbit = running && !paused && cameraMode !== 2;
-    ($("look") as HTMLButtonElement).disabled = cameraMode === 2;
+    $("look", "button").disabled = cameraMode === 2;
     if (!canOrbit) lookControls.hidePopover?.();
     view.classList.toggle("orbit-ready", canOrbit);
   }
@@ -262,7 +281,10 @@ try {
   }
   function pause(show: boolean) {
     if (garageFailed || paused === show) return;
-    if (show) focusBeforePause = document.activeElement as HTMLElement | SVGElement | null;
+    if (show) {
+      const active = document.activeElement;
+      focusBeforePause = isFocusable(active) ? active : null;
+    }
     paused = show;
     clearInput();
     endOrbit(true);
@@ -364,7 +386,8 @@ try {
     const code = event.code;
     if (code === "Tab" && paused) {
       const stops = [...modal.querySelectorAll<HTMLElement>("button, summary")];
-      const index = stops.indexOf(document.activeElement as HTMLElement);
+      const active = document.activeElement;
+      const index = stops.findIndex((stop) => stop === active);
       if (
         index < 0 ||
         (event.shiftKey ? index === 0 : index === stops.length - 1)
@@ -380,9 +403,10 @@ try {
       if (!event.repeat) pause(!paused);
       return;
     }
-    const button = (event.target as Element).closest?.<HTMLElement>(
-      "button, a[href], input, select, textarea",
-    );
+    const target = event.target;
+    const button = isElement(target)
+      ? target.closest<HTMLElement>("button, a[href], input, select, textarea")
+      : null;
     if (
       button &&
       (code === "Space" || code === "Enter" || code === "NumpadEnter")
@@ -495,7 +519,8 @@ try {
   for (const button of lookControls.querySelectorAll<HTMLElement>("[data-look]")) {
     button.addEventListener("click", () => {
       if (!running || paused || cameraMode === 2) return;
-      const direction = { left: 1, center: 0, right: -1 }[button.dataset.look as "left" | "center" | "right"];
+      const look = button.dataset.look;
+      const direction = look === "left" ? 1 : look === "right" ? -1 : 0;
       orbitYaw = direction
         ? clamp(orbitYaw + (direction * Math.PI) / 4, -Math.PI, Math.PI)
         : 0;
@@ -715,7 +740,7 @@ try {
     sun.position.set(snapX - 14, 24, snapZ - 10);
     sun.target.position.set(snapX, 0, snapZ);
   }
-  const mg = ($("map") as HTMLCanvasElement).getContext("2d")!;
+  const mg = $("map", "canvas").getContext("2d")!;
   function drawMap() {
     const { physics } = run;
     mg.clearRect(0, 0, 260, 266);
@@ -812,9 +837,7 @@ try {
           ? "SLIDE"
           : "GRIP";
     $("gripLabel").style.color = physics.skid > 0.22 ? "#d7f796" : "#9eafb5";
-    // The DOM textContent setter converts a numeric value to text.
-    ($("rpmValue") as { textContent: string | number | null }).textContent =
-      Math.round(physics.rpm);
+    $("rpmValue").textContent = String(Math.round(physics.rpm));
     $("tachTrack").style.setProperty(
       "--rpm-fill",
       `${clamp(physics.rpm / 8500, 0, 1) * 100}%`,

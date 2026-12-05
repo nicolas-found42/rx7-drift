@@ -1,6 +1,7 @@
 import type { Material } from "three";
 import type { CollisionBox } from "./physics.ts";
-import type { MaterialMesh, SceneObject, ThreeRuntime } from "./three.ts";
+import type { MaterialMesh, ThreeRuntime } from "./three.ts";
+import { isSingleMaterialMesh } from "./three.ts";
 import { mergeMeshGeometry } from "./mesh-merge.ts";
 import { createRX7 } from "./rx7.ts";
 import { createParkedCar } from "./parked-car.ts";
@@ -636,8 +637,8 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
       receive: boolean;
       parts: Array<MaterialMesh>;
     }>();
-    environment.traverse((m: SceneObject) => {
-      if (!m.isMesh || m === floor || Array.isArray(m.material)) return;
+    environment.traverse((m) => {
+      if (!isSingleMaterialMesh(m) || m === floor) return;
       const key = m.material.uuid + ":" + m.castShadow + ":" + m.receiveShadow;
       if (!buckets.has(key))
         buckets.set(key, {
@@ -646,7 +647,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
           receive: m.receiveShadow,
           parts: [],
         });
-      buckets.get(key)!.parts.push(m as MaterialMesh);
+      buckets.get(key)!.parts.push(m);
     });
     environment.clear();
     environment.add(floor);
