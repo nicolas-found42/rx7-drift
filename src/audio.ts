@@ -47,11 +47,11 @@ function buildGraph(ctx: AudioContext) {
     g.gain.value = value;
     return g;
   };
-  const filter = (type: BiquadFilterType, frequency: number, q?: number) => {
+  const filter = (type: BiquadFilterType, frequency: number, q: number) => {
     const f = ctx.createBiquadFilter();
     f.type = type;
     f.frequency.value = frequency;
-    f.Q.value = q === undefined ? 0.707 : q;
+    f.Q.value = q;
     return f;
   };
   graph.master = gain(0);

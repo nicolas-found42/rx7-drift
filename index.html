@@ -1936,7 +1936,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const f = ctx.createBiquadFilter();
       f.type = type;
       f.frequency.value = frequency;
-      f.Q.value = q === void 0 ? 0.707 : q;
+      f.Q.value = q;
       return f;
     };
     graph.master = gain(0);
