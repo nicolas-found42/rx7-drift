@@ -4677,7 +4677,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       orbit = null;
       orbitSelected = false;
       view.classList.remove("orbit-drag");
-      if (id != null && view.hasPointerCapture(id))
+      if (id !== void 0 && view.hasPointerCapture(id))
         view.releasePointerCapture(id);
       if (reset || reducedMotion.matches) {
         orbitYaw = 0;

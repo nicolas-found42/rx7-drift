@@ -484,7 +484,7 @@ try {
     orbit = null;
     orbitSelected = false;
     view.classList.remove("orbit-drag");
-    if (id != null && view.hasPointerCapture(id))
+    if (id !== undefined && view.hasPointerCapture(id))
       view.releasePointerCapture(id);
     if (reset || reducedMotion.matches) {
       orbitYaw = 0;
