@@ -10,9 +10,12 @@ Use **WASD** or the **arrow keys** to drive, **Space** for the handbrake, **C** 
 
 Edit the TypeScript game modules, HTML template, and styles in [src](src). The build compiles the game and inlines it with the styles and pinned Three.js runtime into the standalone `index.html` players open offline.
 
+Use Node.js 22.18 or later on the 22.x line, or Node.js 24 or later.
+
 ```sh
 npm ci
 npm run build
+npm run lint
 npm run build:check
 ```
 

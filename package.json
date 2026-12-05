@@ -5,11 +5,15 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "build:check": "npm run typecheck && node tools/build.mjs --check",
+    "lint": "oxlint src tests tools oxlint.config.ts",
     "typecheck": "tsc"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "0.2.0",
     "@types/three": "0.160.0",
     "esbuild": "0.25.12",
+    "oxlint": "1.96.0",
+    "tsrs": "7.1.0-beta.tsrs9",
     "typescript": "5.9.3"
   }
 }
