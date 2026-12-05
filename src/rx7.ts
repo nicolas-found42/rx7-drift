@@ -9,6 +9,7 @@ import type {
   Vector3Tuple,
 } from "three";
 import type { MaterialMesh, ThreeRuntime } from "./three.ts";
+import { require2DContext } from "./canvas.ts";
 import { isSingleMaterialMesh } from "./three.ts";
 import { localMatrix, mergeMeshGeometry } from "./mesh-merge.ts";
 
@@ -507,7 +508,7 @@ export function createRX7(THREE: ThreeRuntime) {
     const canvas = document.createElement("canvas");
     canvas.width = 512;
     canvas.height = Math.max(96, Math.round((512 * h) / w));
-    const ctx = canvas.getContext("2d")!;
+    const ctx = require2DContext(canvas);
     draw(ctx, canvas.width, canvas.height);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -693,8 +694,12 @@ export function createRX7(THREE: ThreeRuntime) {
       )
         continue;
       const key = child.material.uuid;
-      if (!sets.has(key)) sets.set(key, []);
-      sets.get(key)!.push(child);
+      const parts = sets.get(key);
+      if (parts) {
+        parts.push(child);
+      } else {
+        sets.set(key, [child]);
+      }
     }
     for (const parts of sets.values()) {
       if (parts.length < 2) continue;

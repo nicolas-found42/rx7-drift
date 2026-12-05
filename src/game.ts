@@ -2,6 +2,7 @@ import type { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import type { DrivingInput } from "./physics.ts";
 import type { LessonStage } from "./rules.ts";
 import type { GarageObstacle } from "./scene.ts";
+import { require2DContext } from "./canvas.ts";
 import { GarageAudio } from "./audio.ts";
 import { DriftPhysics } from "./physics.ts";
 import {
@@ -85,7 +86,7 @@ const view = $("view", "canvas"),
   welcome = $("welcome"),
   restartDialog = $("restartDialog", "dialog"),
   lookControls: LookControls = $("lookControls");
-const background = [document.querySelector<HTMLElement>(".tools")!, $("touch"), view];
+const background = [document.querySelector<HTMLElement>(".tools"), $("touch"), view];
 let garageFailed = false;
 function fail(title: string, message: string) {
   garageFailed = true;
@@ -193,8 +194,8 @@ try {
     const unavailable = !!$("audioStatus").textContent;
     $("mute").toggleAttribute("data-unavailable", unavailable);
     $("soundIcon")
-      .querySelector(".waves")!
-      .setAttribute(
+      .querySelector(".waves")
+      ?.setAttribute(
         "d",
         muted || unavailable
           ? "M17 9l5 6M22 9l-5 6"
@@ -233,7 +234,11 @@ try {
     practicePaint.visible = mode === "practice";
     welcome.classList.toggle("hidden", running || paused);
     modal.classList.toggle("hidden", !paused);
-    for (const area of background) area.inert = paused || !running;
+    for (const area of background) {
+      if (area) {
+        area.inert = paused || !running;
+      }
+    }
     const canOrbit = running && !paused && cameraMode !== 2;
     $("look", "button").disabled = cameraMode === 2;
     if (!canOrbit) lookControls.hidePopover?.();
@@ -377,8 +382,10 @@ try {
   view.tabIndex = -1;
   viewState();
   if (matchMedia("(pointer: coarse)").matches) {
-    const touchHelp = document.querySelector(".touch-help")!;
-    document.querySelector(".keyboard-controls")!.before(touchHelp);
+    const touchHelp = document.querySelector(".touch-help");
+    if (touchHelp) {
+      document.querySelector(".keyboard-controls")?.before(touchHelp);
+    }
   }
 
   addEventListener("keydown", (event) => {
@@ -438,7 +445,10 @@ try {
   addEventListener("keyup", (event) => {
     keys.delete(event.code);
     const pedal = pedalKeys.get(event.code);
-    if (pedalKeys.delete(event.code)) updatePedal(pedal!);
+    if (pedal) {
+      pedalKeys.delete(event.code);
+      updatePedal(pedal);
+    }
   });
   function pedalHeld(button: HTMLElement) {
     return (
@@ -740,7 +750,7 @@ try {
     sun.position.set(snapX - 14, 24, snapZ - 10);
     sun.target.position.set(snapX, 0, snapZ);
   }
-  const mg = $("map", "canvas").getContext("2d")!;
+  const mg = require2DContext($("map", "canvas"));
   function drawMap() {
     const { physics } = run;
     mg.clearRect(0, 0, 260, 266);

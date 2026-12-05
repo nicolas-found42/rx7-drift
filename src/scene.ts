@@ -1,6 +1,7 @@
 import type { Material } from "three";
 import type { CollisionBox } from "./physics.ts";
 import type { MaterialMesh, ThreeRuntime } from "./three.ts";
+import { require2DContext } from "./canvas.ts";
 import { isSingleMaterialMesh } from "./three.ts";
 import { mergeMeshGeometry } from "./mesh-merge.ts";
 import { createRX7 } from "./rx7.ts";
@@ -145,7 +146,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     wide = 1024,
   ) {
     const c = canvas(wide, 256),
-      g = c.getContext("2d")!;
+      g = require2DContext(c);
     g.fillStyle = bg;
     g.fillRect(0, 0, wide, 256);
     g.strokeStyle = "#ffffff2c";
@@ -180,7 +181,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
 
   // Painted, stained concrete: the parking paint is part of the floor, preventing z fighting.
   const floorCanvas = canvas(2048, 2048),
-    fg = floorCanvas.getContext("2d")!;
+    fg = require2DContext(floorCanvas);
   const pixels = fg.createImageData(2048, 2048);
   for (let i = 0; i < pixels.data.length; i += 4) {
     const v = 76 + rnd() * 13;
@@ -301,7 +302,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
   }
   const floorMap = texture(floorCanvas);
   const bumpC = canvas(256, 256),
-    bc = bumpC.getContext("2d")!,
+    bc = require2DContext(bumpC),
     bi = bc.createImageData(256, 256);
   for (let i = 0; i < bi.data.length; i += 4) {
     const v = 90 + rnd() * 70;
@@ -402,7 +403,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
 
   // Pillars and protectors, with painted hazard bands and large wayfinding numbers.
   const hc = canvas(128, 256),
-    hg = hc.getContext("2d")!;
+    hg = require2DContext(hc);
   hg.fillStyle = "#c9a84a";
   hg.fillRect(0, 0, 128, 256);
   hg.fillStyle = "#222d2e";
@@ -640,14 +641,17 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     environment.traverse((m) => {
       if (!isSingleMaterialMesh(m) || m === floor) return;
       const key = m.material.uuid + ":" + m.castShadow + ":" + m.receiveShadow;
-      if (!buckets.has(key))
+      const bucket = buckets.get(key);
+      if (bucket) {
+        bucket.parts.push(m);
+      } else {
         buckets.set(key, {
           material: m.material,
           cast: m.castShadow,
           receive: m.receiveShadow,
-          parts: [],
+          parts: [m],
         });
-      buckets.get(key)!.parts.push(m);
+      }
     });
     environment.clear();
     environment.add(floor);
@@ -667,7 +671,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
 
   function createPracticePaint() {
     const guide = canvas(1024, 1024),
-      pen = guide.getContext("2d")!;
+      pen = require2DContext(guide);
     pen.setTransform(1024 / W, 0, 0, 1024 / L, 512, 512);
     const { entry, slide, exit } = practiceCourse;
     pen.fillStyle = "#e4ae4b2d";
@@ -721,7 +725,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
   scene.add(car.group);
   // A soft contact shadow anchors the car independently of the moving shadow map.
   const shadowC = canvas(128, 256),
-    sg = shadowC.getContext("2d")!;
+    sg = require2DContext(shadowC);
   sg.translate(64, 128);
   sg.scale(64, 128);
   const sgGrad = sg.createRadialGradient(0, 0, 0.05, 0, 0, 1);
@@ -745,7 +749,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
   scene.add(contact);
   // Headlamp pools are smooth and steady; they carry forward as the car turns.
   const poolC = canvas(128, 256),
-    pg = poolC.getContext("2d")!;
+    pg = require2DContext(poolC);
   pg.translate(64, 128);
   pg.scale(64, 128);
   const pgr = pg.createRadialGradient(0, 0, 0.02, 0, 0, 1);

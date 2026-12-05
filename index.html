@@ -1922,6 +1922,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     </script>
     <script>
 (() => {
+  // src/canvas.ts
+  function require2DContext(canvas2) {
+    const context = canvas2.getContext("2d");
+    if (!context) {
+      throw new Error("Could not create a 2D canvas context.");
+    }
+    return context;
+  }
+
   // src/audio.ts
   var clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   var finite = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
@@ -3087,7 +3096,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const canvas2 = document.createElement("canvas");
       canvas2.width = 512;
       canvas2.height = Math.max(96, Math.round(512 * h / w));
-      const ctx = canvas2.getContext("2d");
+      const ctx = require2DContext(canvas2);
       draw(ctx, canvas2.width, canvas2.height);
       const tex = new THREE2.CanvasTexture(canvas2);
       tex.colorSpace = THREE2.SRGBColorSpace;
@@ -3262,8 +3271,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (!isSingleMaterialMesh(child) || exclude.has(child) || child.material.map)
           continue;
         const key = child.material.uuid;
-        if (!sets.has(key)) sets.set(key, []);
-        sets.get(key).push(child);
+        const parts = sets.get(key);
+        if (parts) {
+          parts.push(child);
+        } else {
+          sets.set(key, [child]);
+        }
       }
       for (const parts of sets.values()) {
         if (parts.length < 2) continue;
@@ -3387,7 +3400,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             Math.max(0, t)
           );
         }
-      return section.at(-1)[col];
+      const last = section.at(-1);
+      if (!last) {
+        throw new Error("Expected at least one body section.");
+      }
+      return last[col];
     }
     const p = [], idx = [], nz = 70, nx = 12;
     for (let j = 0; j <= nz; j++) {
@@ -3531,8 +3548,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     for (const child of group.children) {
       if (!isSingleMaterialMesh(child)) continue;
       const key = child.material.uuid;
-      if (!sets.has(key)) sets.set(key, []);
-      sets.get(key).push(child);
+      const parts = sets.get(key);
+      if (parts) {
+        parts.push(child);
+      } else {
+        sets.set(key, [child]);
+      }
     }
     for (const parts of sets.values()) {
       if (parts.length < 2) continue;
@@ -3744,7 +3765,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         ];
         if (!skidSampleDue) {
           for (let i = 0; i < tires.length; i++) {
-            if (lastTire[i]) addSkid(lastTire[i], tires[i], 0.112);
+            const previous = lastTire[i];
+            if (previous) {
+              addSkid(previous, tires[i], 0.112);
+            }
             lastTire[i] = tires[i];
           }
         }
@@ -3914,7 +3938,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return t;
     }
     function textTexture(title, subtitle, bg = "#17262c", fg2 = "#f2f0df", wide = 1024) {
-      const c = canvas(wide, 256), g = c.getContext("2d");
+      const c = canvas(wide, 256), g = require2DContext(c);
       g.fillStyle = bg;
       g.fillRect(0, 0, wide, 256);
       g.strokeStyle = "#ffffff2c";
@@ -3943,7 +3967,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       environment.add(m);
       return m;
     }
-    const floorCanvas = canvas(2048, 2048), fg = floorCanvas.getContext("2d");
+    const floorCanvas = canvas(2048, 2048), fg = require2DContext(floorCanvas);
     const pixels = fg.createImageData(2048, 2048);
     for (let i = 0; i < pixels.data.length; i += 4) {
       const v = 76 + rnd() * 13;
@@ -4059,7 +4083,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       fg.stroke();
     }
     const floorMap = texture(floorCanvas);
-    const bumpC = canvas(256, 256), bc = bumpC.getContext("2d"), bi = bc.createImageData(256, 256);
+    const bumpC = canvas(256, 256), bc = require2DContext(bumpC), bi = bc.createImageData(256, 256);
     for (let i = 0; i < bi.data.length; i += 4) {
       const v = 90 + rnd() * 70;
       bi.data[i] = bi.data[i + 1] = bi.data[i + 2] = v;
@@ -4149,7 +4173,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     for (let z = -40; z < 45; z += 8)
       box(-32.8, 6.15, z, 1.2, 0.08, 0.08, mats.metal);
-    const hc = canvas(128, 256), hg = hc.getContext("2d");
+    const hc = canvas(128, 256), hg = require2DContext(hc);
     hg.fillStyle = "#c9a84a";
     hg.fillRect(0, 0, 128, 256);
     hg.fillStyle = "#222d2e";
@@ -4371,14 +4395,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       environment.traverse((m) => {
         if (!isSingleMaterialMesh(m) || m === floor) return;
         const key = m.material.uuid + ":" + m.castShadow + ":" + m.receiveShadow;
-        if (!buckets.has(key))
+        const bucket = buckets.get(key);
+        if (bucket) {
+          bucket.parts.push(m);
+        } else {
           buckets.set(key, {
             material: m.material,
             cast: m.castShadow,
             receive: m.receiveShadow,
-            parts: []
+            parts: [m]
           });
-        buckets.get(key).parts.push(m);
+        }
       });
       environment.clear();
       environment.add(floor);
@@ -4396,7 +4423,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     batchEnvironment();
     function createPracticePaint() {
-      const guide = canvas(1024, 1024), pen = guide.getContext("2d");
+      const guide = canvas(1024, 1024), pen = require2DContext(guide);
       pen.setTransform(1024 / W, 0, 0, 1024 / L, 512, 512);
       const { entry, slide, exit } = practiceCourse;
       pen.fillStyle = "#e4ae4b2d";
@@ -4447,7 +4474,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const practicePaint = createPracticePaint();
     const car = createRX7(THREE2);
     scene.add(car.group);
-    const shadowC = canvas(128, 256), sg = shadowC.getContext("2d");
+    const shadowC = canvas(128, 256), sg = require2DContext(shadowC);
     sg.translate(64, 128);
     sg.scale(64, 128);
     const sgGrad = sg.createRadialGradient(0, 0, 0.05, 0, 0, 1);
@@ -4469,7 +4496,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     contact.rotation.x = -Math.PI / 2;
     contact.position.y = 0.016;
     scene.add(contact);
-    const poolC = canvas(128, 256), pg = poolC.getContext("2d");
+    const poolC = canvas(128, 256), pg = require2DContext(poolC);
     pg.translate(64, 128);
     pg.scale(64, 128);
     const pgr = pg.createRadialGradient(0, 0, 0.02, 0, 0, 1);
@@ -4578,7 +4605,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       $("mute").setAttribute("aria-pressed", String(!muted));
       const unavailable = !!$("audioStatus").textContent;
       $("mute").toggleAttribute("data-unavailable", unavailable);
-      $("soundIcon").querySelector(".waves").setAttribute(
+      $("soundIcon").querySelector(".waves")?.setAttribute(
         "d",
         muted || unavailable ? "M17 9l5 6M22 9l-5 6" : "M16 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14"
       );
@@ -4597,7 +4624,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       practicePaint.visible = mode === "practice";
       welcome.classList.toggle("hidden", running || paused);
       modal.classList.toggle("hidden", !paused);
-      for (const area of background) area.inert = paused || !running;
+      for (const area of background) {
+        if (area) {
+          area.inert = paused || !running;
+        }
+      }
       const canOrbit = running && !paused && cameraMode !== 2;
       $("look", "button").disabled = cameraMode === 2;
       if (!canOrbit) lookControls.hidePopover?.();
@@ -5074,7 +5105,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     viewState();
     if (matchMedia("(pointer: coarse)").matches) {
       const touchHelp = document.querySelector(".touch-help");
-      document.querySelector(".keyboard-controls").before(touchHelp);
+      if (touchHelp) {
+        document.querySelector(".keyboard-controls")?.before(touchHelp);
+      }
     }
     addEventListener("keydown", (event) => {
       if (garageFailed || restartDialog.open) return;
@@ -5125,7 +5158,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     addEventListener("keyup", (event) => {
       keys.delete(event.code);
       const pedal = pedalKeys.get(event.code);
-      if (pedalKeys.delete(event.code)) updatePedal(pedal);
+      if (pedal) {
+        pedalKeys.delete(event.code);
+        updatePedal(pedal);
+      }
     });
     for (const button of pedals) {
       updatePedal(button);
@@ -5199,7 +5235,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     };
     let cameraSnap = true;
     const desired = new THREE.Vector3(), target = new THREE.Vector3();
-    const mg = $("map", "canvas").getContext("2d");
+    const mg = require2DContext($("map", "canvas"));
     let hudClock = 0;
     let lastTime = performance.now(), accumulator = 0, frames = 0, simSteps = 0;
     const frameTimes = [];

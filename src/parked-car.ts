@@ -98,7 +98,11 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
           Math.max(0, t),
         );
       }
-    return section.at(-1)![col];
+    const last = section.at(-1);
+    if (!last) {
+      throw new Error("Expected at least one body section.");
+    }
+    return last[col];
   }
   const p = [],
     idx = [],
@@ -261,8 +265,12 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
   for (const child of group.children) {
     if (!isSingleMaterialMesh(child)) continue;
     const key = child.material.uuid;
-    if (!sets.has(key)) sets.set(key, []);
-    sets.get(key)!.push(child);
+    const parts = sets.get(key);
+    if (parts) {
+      parts.push(child);
+    } else {
+      sets.set(key, [child]);
+    }
   }
   for (const parts of sets.values()) {
     if (parts.length < 2) continue;

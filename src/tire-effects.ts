@@ -141,7 +141,10 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       ];
       if (!skidSampleDue) {
         for (let i = 0; i < tires.length; i++) {
-          if (lastTire[i]) addSkid(lastTire[i]!, tires[i], 0.112);
+          const previous = lastTire[i];
+          if (previous) {
+            addSkid(previous, tires[i], 0.112);
+          }
           lastTire[i] = tires[i];
         }
       }
