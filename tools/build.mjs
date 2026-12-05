@@ -39,7 +39,7 @@ for (const [name, source] of Object.entries(blocks)) {
 const output = new URL("index.html", root);
 if (process.argv.includes("--check")) {
   if ((await readFile(output, "utf8")) !== html) {
-    console.error("index.html is out of date. Run npm run build.");
+    process.stderr.write("index.html is out of date. Run npm run build.\n");
     process.exitCode = 1;
   }
 } else {

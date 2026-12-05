@@ -2096,8 +2096,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (context.state === "suspended") await context.resume();
         this.applyMaster();
         return context.state === "running";
-      } catch (error) {
-        console.warn("Garage audio could not start:", error.message);
+      } catch {
         return false;
       }
     }
@@ -5204,8 +5203,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     };
     requestAnimationFrame(animate);
-  } catch (error) {
-    console.error(error);
+  } catch {
     fail(
       "The garage couldn\u2019t open.",
       "Open this file in a browser with WebGL and graphics acceleration enabled."

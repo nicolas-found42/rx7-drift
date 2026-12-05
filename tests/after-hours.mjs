@@ -13,7 +13,7 @@ const [command, baseline, output] = process.argv.slice(2);
 const tick = 1 / 120;
 const approach = [[270,1,0],[28,1,-1],[41,1,-1,true],[35,1,1]];
 const exit = [[80,0,0,false,1],[216,0,0]];
-const report = (name, value) => console.log(JSON.stringify({name,...value}));
+const report = (name, value) => process.stdout.write(JSON.stringify({name,...value}) + "\n");
 
 function scripts(html) {
   return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);

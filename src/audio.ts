@@ -234,8 +234,7 @@ export class GarageAudio {
       if (context.state === "suspended") await context.resume();
       this.applyMaster();
       return context.state === "running";
-    } catch (error) {
-      console.warn("Garage audio could not start:", (error as Error).message);
+    } catch {
       return false;
     }
   }
