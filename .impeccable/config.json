@@ -2,65 +2,6 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": [
-      {
-        "rule": "low-contrast",
-        "value": "*",
-        "files": [
-          "reference/1/template.html"
-        ],
-        "createdAt": "2026-12-05T04:21:02.826Z",
-        "reason": "Agent: preserve the original button colors in the Tokyo Garage Drift comparison template at 632e88b."
-      },
-      {
-        "rule": "undersized-ui-text",
-        "value": "*",
-        "files": [
-          "reference/1/template.html",
-          "reference/3/tokyo_b2f_drift_mazda_rx_7_fd3s.html"
-        ],
-        "createdAt": "2026-12-05T04:21:02.874Z",
-        "reason": "Agent: preserve the original HUD and control typography in the two comparison sources from 632e88b."
-      },
-      {
-        "rule": "tiny-text",
-        "value": "*",
-        "files": [
-          "reference/1/template.html",
-          "reference/3/tokyo_b2f_drift_mazda_rx_7_fd3s.html"
-        ],
-        "createdAt": "2026-12-05T04:21:02.897Z",
-        "reason": "Agent: preserve the original supporting text sizes in the two comparison sources from 632e88b."
-      },
-      {
-        "rule": "kicker-above-heading",
-        "value": "*",
-        "files": [
-          "reference/1/template.html",
-          "reference/3/tokyo_b2f_drift_mazda_rx_7_fd3s.html"
-        ],
-        "createdAt": "2026-12-05T04:21:02.921Z",
-        "reason": "Agent: preserve the original title and pause compositions in the two comparison sources from 632e88b."
-      },
-      {
-        "rule": "dark-glow",
-        "value": "*",
-        "files": [
-          "reference/1/template.html",
-          "reference/3/tokyo_b2f_drift_mazda_rx_7_fd3s.html"
-        ],
-        "createdAt": "2026-12-05T04:21:02.945Z",
-        "reason": "Agent: preserve the original accent lighting in the two comparison sources from 632e88b."
-      },
-      {
-        "rule": "overused-font",
-        "value": "inter",
-        "files": [
-          "reference/3/tokyo_b2f_drift_mazda_rx_7_fd3s.html"
-        ],
-        "createdAt": "2026-12-05T04:21:02.966Z",
-        "reason": "Agent: preserve the original Inter typography in the Tokyo B2F Drift comparison build at 632e88b."
-      }
-    ]
+    "ignoreValues": []
   }
 }
