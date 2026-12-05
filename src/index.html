@@ -8,17 +8,29 @@
     />
     <meta name="theme-color" content="#101518" />
     <title>After Hours — Tokyo Drift Garage</title>
-    <style>
-      <!-- game-content:styles -->
-    </style>
+    <link rel="stylesheet" href="game.css" />
+    <link rel="stylesheet" href="responsive.css" />
+    <noscript>
+      <style>
+        #garage {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
 
   <body>
     <main id="garage" aria-label="After Hours garage">
       <canvas
         id="view"
-        aria-label="Three dimensional Tokyo parking garage drifting game"
+        role="region"
+        aria-label="Driving view"
+        aria-describedby="drivingInstructions"
       ></canvas>
+      <p id="drivingInstructions" hidden>
+        Use the arrow keys to drive. Press Space for the handbrake and Escape
+        to pause.
+      </p>
       <div id="vignette"></div>
       <div id="hud">
         <div class="hud-top">
@@ -36,10 +48,10 @@
               <button
                 class="tool"
                 id="mute"
-                title="Sound (M)"
+                title="Sound"
                 aria-label="Sound"
                 aria-describedby="audioStatus"
-                aria-keyshortcuts="M"
+                data-letter-key="M"
                 aria-pressed="true"
               >
                 <svg
@@ -61,9 +73,9 @@
               <button
                 class="tool"
                 id="camera"
-                title="Change camera (C)"
+                title="Change camera"
                 aria-label="Camera"
-                aria-keyshortcuts="C"
+                data-letter-key="C"
               >
                 <svg
                   aria-hidden="true"
@@ -111,9 +123,9 @@
               <button
                 class="tool"
                 id="restart"
-                title="Restart session (R)"
+                title="Restart run"
                 aria-label="Restart"
-                aria-keyshortcuts="R"
+                data-letter-key="R"
               >
                 <svg
                   aria-hidden="true"
@@ -131,8 +143,11 @@
                 id="help"
                 title="Controls / pause (Esc)"
                 aria-label="Controls and pause"
+                aria-haspopup="dialog"
+                aria-keyshortcuts="Escape"
               >
                 <svg
+                  aria-hidden="true"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -151,13 +166,13 @@
                 <div class="score" id="score">000000</div>
               </div>
               <div>
-                <div class="eyebrow">PERSONAL BEST</div>
+                <div class="eyebrow" id="bestLabel">PERSONAL BEST</div>
                 <div class="best" id="best">000000</div>
               </div>
             </section>
             <div class="garage-label">
               <strong>SHUTO PARKING</strong
-              ><span id="modeLabel">B2 / FREE SESSION</span>
+              ><span id="modeLabel">B2 / FREE RUN</span>
             </div>
           </div>
           <div class="feedback">
@@ -171,6 +186,7 @@
             </div>
             <div id="toast" role="status"></div>
             <p id="audioStatus" role="status"></p>
+            <div id="bankStatus" role="status"></div>
           </div>
         </div>
         <div id="mapBox">
@@ -188,14 +204,13 @@
           <div class="map-caption">N ↑</div>
         </div>
         <div class="car-label">
-          <i class="stripe"></i>
           <div>
             <div class="car-name">MAZDA RX-7</div>
             <div class="car-spec">FD3S · TWIN ROTOR · RWD</div>
           </div>
         </div>
         <div class="footer-help">
-          <span><kbd>W A S D</kbd> DRIVE</span
+          <span><kbd class="letter-shortcut">W A S D</kbd><kbd class="arrows-only">↑ ← ↓ →</kbd> DRIVE</span
           ><span><kbd>SPACE</kbd> HANDBRAKE</span
           ><span><kbd>ESC</kbd> PAUSE</span>
         </div>
@@ -267,14 +282,13 @@
         </div>
       </div>
       <section id="welcome">
-        <h1 class="welcome-title">MAKE THE NIGHT YOURS.</h1>
-        <p class="caption">THE CITY SLEEPS. YOU DON'T.</p>
+        <h1 class="welcome-title">AFTER HOURS</h1>
         <p class="welcome-copy">
-          Find your line. Tap the handbrake to break traction, then countersteer
-          and feed in the throttle.
+          Drift freely to set a personal best, or learn on a marked practice
+          corner.
         </p>
         <button id="start" class="primary">
-          ENTER THE GARAGE <small>↵</small></button
+          ENTER THE GARAGE <small aria-hidden="true">↵</small></button
         ><button id="practiceStart" class="secondary">PRACTICE CORNER</button>
       </section>
       <div
@@ -285,11 +299,11 @@
         aria-label="Game paused and controls"
       >
         <div class="modal-card">
-          <button id="closeModal" class="close" aria-label="Close controls">
+          <button id="closeModal" class="close" aria-label="Resume driving">
             ×
           </button>
-          <h2>GARAGE PAUSED.</h2>
-          <p class="caption">TAKE A BREATH</p>
+          <h2>PAUSED</h2>
+          <p class="tip">Switch modes and pick up where you left off.</p>
           <div class="pause-actions">
             <button id="resume" class="primary">RESUME</button
             ><button id="switchMode" class="secondary">PRACTICE CORNER</button>
@@ -297,26 +311,38 @@
           <details class="driving-help">
             <summary>Driving tips and controls</summary>
             <p class="tip">
-              Build speed, turn in, then tap the handbrake. Steer against the
-              slide and ease off the throttle to regain grip and bank the chain.
+              Build speed, turn, then tap the handbrake. Steer against the
+              slide and ease off the gas. Straighten out to bank your points.
             </p>
             <div class="keyboard-controls">
               <h3>Keyboard</h3>
               <div class="control-row">
-                <span>Accelerate</span><kbd>W / ↑</kbd>
+                <span>Accelerate</span><kbd><span class="letter-shortcut">W / </span>↑</kbd>
               </div>
               <div class="control-row">
-                <span>Steer</span><kbd>A D / ← →</kbd>
+                <span>Steer</span><kbd><span class="letter-shortcut">A D / </span>← →</kbd>
               </div>
               <div class="control-row">
-                <span>Brake / hold to reverse</span><kbd>S / ↓</kbd>
+                <span>Brake / hold to reverse</span><kbd><span class="letter-shortcut">S / </span>↓</kbd>
               </div>
               <div class="control-row">
                 <span>Handbrake</span><kbd>SPACE</kbd>
               </div>
-              <div class="control-row">
+              <div class="control-row letter-shortcut">
                 <span>Camera / sound / restart</span><kbd>C / M / R</kbd>
               </div>
+              <label class="letter-key-setting">
+                <input
+                  id="letterShortcuts"
+                  type="checkbox"
+                  aria-describedby="letterShortcutNote"
+                  checked
+                />
+                Enable letter shortcuts
+              </label>
+              <p class="tip" id="letterShortcutNote">
+                Arrow keys, Space and buttons stay active.
+              </p>
             </div>
             <div class="touch-help">
               <h3>Touch</h3>
@@ -324,22 +350,22 @@
                 <span>Accelerate</span><kbd>HOLD GAS</kbd>
               </div>
               <div class="control-row">
-                <span>Steer while accelerating</span><kbd>HOLD ‹ / › + GAS</kbd>
+                <span>Steer with gas</span><kbd>HOLD ‹ / › + GAS</kbd>
               </div>
               <div class="control-row">
-                <span>Brake / hold to reverse</span><kbd>BRAKE</kbd>
+                <span>Brake / hold to reverse</span><kbd>HOLD BRAKE</kbd>
               </div>
               <div class="control-row">
                 <span>Start a slide</span><kbd>TAP E-BRAKE</kbd>
               </div>
+              <p class="tip">
+                Hold Space or Enter on a focused touch control. Voice
+                activation toggles it.
+              </p>
             </div>
             <p class="tip">
               Use Look around to scan from either chase camera. You can also
               drag the driving view with a mouse.
-            </p>
-            <p class="tip">
-              When a pedal has keyboard focus, hold Space or Enter. Voice
-              activation toggles that pedal on or off.
             </p>
             <div class="fine">
               A procedural tribute to the FD RX-7. Independent fan-made game.<br />Three.js,
@@ -356,8 +382,8 @@
         <form method="dialog">
           <h2 id="restartTitle">Restart this run?</h2>
           <p id="restartDetail">
-            Your current run and score will be cleared. Your personal best is
-            saved.
+            Your car returns to the start and your run score resets. Your
+            personal best stays.
           </p>
           <div class="pause-actions">
             <button class="secondary" value="keep" autofocus>
@@ -367,7 +393,7 @@
           </div>
         </form>
       </dialog>
-      <section id="error" aria-labelledby="errorTitle" hidden>
+      <section id="error" class="startup-error" aria-labelledby="errorTitle" hidden>
         <h2 id="errorTitle"></h2>
         <p id="errorText" role="alert"></p>
         <button id="reload" class="primary" aria-describedby="errorText">
@@ -375,6 +401,12 @@
         </button>
       </section>
     </main>
+    <noscript>
+      <main class="startup-error">
+        <h1>JavaScript is off</h1>
+        <p>Enable JavaScript in your browser, then reload this file to play After Hours.</p>
+      </main>
+    </noscript>
     <!-- Bundled Arimo font license:
 Copyright 2026 The Arimo Project Authors (https://github.com/googlefonts/arimo)
 

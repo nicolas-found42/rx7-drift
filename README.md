@@ -4,6 +4,8 @@
 
 Use **WASD** or the **arrow keys** to drive, **Space** for the handbrake, **C** to change camera, **R** to restart, and **Esc** to pause. Drag the chase camera to look around the car. Touch controls appear on phones.
 
+To turn off single-letter shortcuts, open **Driving tips and controls** from the pause screen. The arrow keys, **Space**, and the on-screen buttons still work.
+
 [Historical build comparison](docs/drift-game-comparison.md) · [After Hours verification and test commands](docs/after-hours-next.md)
 
 ## Develop

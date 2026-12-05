@@ -53,9 +53,16 @@ button {
 }
 
 button:focus-visible,
+input:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: 3px;
+}
+
+body:not(.letter-shortcuts-off) .arrows-only,
+.letter-shortcuts-off .letter-shortcut,
+.letter-shortcuts-off [data-letter-key] .key {
+  display: none;
 }
 
 #view {
@@ -66,6 +73,11 @@ summary:focus-visible {
   height: 100%;
   user-select: none;
   -webkit-user-select: none;
+}
+
+#view:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -4px;
 }
 
 #vignette {
@@ -106,6 +118,7 @@ summary:focus-visible {
   display: grid;
   place-items: center;
   border: 1px solid #ffffff70;
+  background: var(--hud-backing);
   font-size: 16px;
   font-weight: 700;
   transform: skew(-9deg);
@@ -153,7 +166,7 @@ summary:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(11, 17, 21, 0.78);
+  background: var(--hud-backing);
   border: 1px solid #ffffff23;
   border-radius: 4px;
   height: 38px;
@@ -161,7 +174,6 @@ summary:focus-visible {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.3px;
-  backdrop-filter: blur(8px);
 }
 
 .tool:disabled {
@@ -284,7 +296,7 @@ summary:focus-visible {
   bottom: 78px;
   width: 154px;
   height: 184px;
-  background: rgba(10, 17, 21, 0.7);
+  background: var(--hud-backing);
   border: 1px solid #ffffff1f;
   border-radius: 4px;
   padding: 11px;
@@ -356,19 +368,10 @@ summary:focus-visible {
   position: absolute;
   left: 32px;
   bottom: 29px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
   padding: 4px 8px;
   border-radius: 3px;
   background: var(--hud-backing);
   pointer-events: none;
-}
-
-.car-label .stripe {
-  width: 3px;
-  height: 26px;
-  background: var(--red);
 }
 
 .car-name {
@@ -492,7 +495,7 @@ summary:focus-visible {
 .unit,
 .gear-label {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.2;
   letter-spacing: 0.06em;
 }
@@ -594,8 +597,21 @@ summary:focus-visible {
   padding: 0;
 }
 
-.feedback:has(#audioStatus:not(:empty)) #toast {
+.feedback:has(#audioStatus:not(:empty)) #toast[data-hint] {
   visibility: hidden;
+}
+
+/* Announce score banks and keep the audio warning available during a toast. */
+#bankStatus,
+.feedback:has(#toast:not(:empty):not([data-hint])) #audioStatus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  padding: 0;
 }
 
 #welcome {
@@ -618,19 +634,12 @@ summary:focus-visible {
   backdrop-filter: blur(12px);
 }
 
-.caption {
-  margin: 0 0 10px;
-  color: #ff7968;
-  font-size: 11px;
-  letter-spacing: 2.3px;
-  font-weight: 700;
-}
-
 .welcome-title {
   margin: 0 0 9px;
-  font-size: 28px;
-  letter-spacing: 1px;
-  font-weight: 800;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.16em;
 }
 
 .welcome-copy {
@@ -710,22 +719,43 @@ summary:focus-visible {
   align-items: center;
   border-bottom: 1px solid #ffffff13;
   padding: 12px 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #c4ced2;
 }
 
 .control-row kbd {
   font:
-    11px Arimo,
+    12px Arimo,
     Helvetica,
     sans-serif;
   color: var(--white);
   letter-spacing: 1px;
 }
 
+.letter-key-setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.letter-key-setting input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--lime);
+}
+
+#letterShortcutNote {
+  text-wrap: balance;
+}
+
 .tip {
-  font-size: 12px;
-  line-height: 1.8;
+  font-size: 14px;
+  line-height: 1.5;
   color: #b6c6cb;
   margin: 10px 0;
 }
@@ -734,7 +764,7 @@ summary:focus-visible {
   width: fit-content;
   cursor: pointer;
   padding-block: 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -859,7 +889,7 @@ body:has(#restartDialog[open]) #modal {
   gap: 8px;
 }
 
-#error {
+.startup-error {
   position: absolute;
   inset: 0;
   background: #111c23;
@@ -869,12 +899,12 @@ body:has(#restartDialog[open]) #modal {
   z-index: 99;
 }
 
-#error h2 {
+.startup-error :is(h1, h2) {
   color: #ff7260;
   margin: 0;
 }
 
-#error p {
+.startup-error p {
   max-width: 600px;
   line-height: 1.5;
 }
@@ -909,6 +939,38 @@ body:has(#restartDialog[open]) #modal {
 #welcome .secondary {
   display: block;
   margin: 10px auto 0;
+}
+
+#welcome {
+  max-height: 72dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.modal-card h2 {
+  margin-inline-end: 32px;
+}
+
+.session {
+  max-inline-size: 100%;
+}
+
+.session > div {
+  min-inline-size: 0;
+}
+
+.session .score,
+.session .best {
+  overflow-wrap: anywhere;
+}
+
+#lookControls {
+  --look-top: max(76px, calc(env(safe-area-inset-top) + 48px));
+  top: var(--look-top);
+  max-inline-size: calc(100vw - max(12px, env(safe-area-inset-left)) - max(18px, env(safe-area-inset-right)));
+  max-block-size: calc(100dvh - var(--look-top) - max(12px, env(safe-area-inset-bottom)));
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .pause-actions {
@@ -946,7 +1008,7 @@ body:has(#restartDialog[open]) #modal {
   cursor: grabbing;
 }
 
-body:has(#modal:not(.hidden)) #hud {
+body:has(#welcome:not(.hidden), #modal:not(.hidden)) #hud {
   display: none;
 }
 
@@ -955,8 +1017,20 @@ body:has(#modal:not(.hidden)) #hud {
 }
 
 @media (pointer: coarse), (max-width: 850px) {
+  #hud {
+    --pedal-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+
   #touch {
     display: flex;
+    bottom: var(--pedal-bottom);
+    padding-left: max(21px, env(safe-area-inset-left));
+    padding-right: max(21px, env(safe-area-inset-right));
+  }
+
+  .hud-top {
+    left: max(32px, env(safe-area-inset-left));
+    right: max(32px, env(safe-area-inset-right));
   }
 
   .touch-help {
@@ -968,11 +1042,13 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .car-label {
-    bottom: 123px;
+    left: max(32px, env(safe-area-inset-left));
+    bottom: calc(var(--pedal-bottom) + 105px);
   }
 
   #mapBox {
-    bottom: 169px;
+    left: max(32px, env(safe-area-inset-left));
+    bottom: calc(var(--pedal-bottom) + 151px);
     width: 124px;
     height: 153px;
     padding: 8px;
@@ -988,7 +1064,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   #dash {
-    bottom: 124px;
+    right: max(32px, env(safe-area-inset-right));
+    bottom: calc(var(--pedal-bottom) + 106px);
     width: 166px;
   }
 
@@ -1001,7 +1078,24 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .tool {
+    min-width: 44px;
+    height: 44px;
     padding-inline: 10px;
+  }
+
+  .primary,
+  .secondary,
+  .close,
+  .driving-help summary {
+    min-height: 44px;
+  }
+
+  .close {
+    width: 44px;
+  }
+
+  .modal-card h2 {
+    margin-inline-end: 40px;
   }
 
   #welcome {
@@ -1012,8 +1106,7 @@ body:has(#modal:not(.hidden)) #hud {
 @media (max-width: 720px) {
   .tool {
     flex: none;
-    width: 32px;
-    height: 32px;
+    width: 44px;
     padding: 0;
   }
 
@@ -1024,7 +1117,9 @@ body:has(#modal:not(.hidden)) #hud {
 
 @media (max-width: 600px), (max-height: 560px) {
   .hud-top {
-    inset: max(14px, env(safe-area-inset-top)) 18px auto;
+    top: max(14px, env(safe-area-inset-top));
+    left: max(18px, env(safe-area-inset-left));
+    right: max(18px, env(safe-area-inset-right));
   }
 
   .score-row {
@@ -1032,7 +1127,7 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .welcome-title {
-    font-size: 23px;
+    font-size: 28px;
   }
 
   #chain .chain-value {
@@ -1045,6 +1140,10 @@ body:has(#modal:not(.hidden)) #hud {
 }
 
 @media (max-width: 600px) {
+  #hud {
+    --pedal-bottom: max(19px, env(safe-area-inset-bottom));
+  }
+
   .identity {
     gap: 7px;
   }
@@ -1097,8 +1196,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .car-label {
-    left: 18px;
-    bottom: 130px;
+    left: max(18px, env(safe-area-inset-left));
+    bottom: calc(var(--pedal-bottom) + 111px);
   }
 
   .car-name {
@@ -1110,8 +1209,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   #mapBox {
-    left: 18px;
-    bottom: 178px;
+    left: max(18px, env(safe-area-inset-left));
+    bottom: calc(var(--pedal-bottom) + 159px);
     width: 104px;
     height: 135px;
   }
@@ -1122,8 +1221,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   #dash {
-    right: 14px;
-    bottom: 122px;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: calc(var(--pedal-bottom) + 103px);
     width: 150px;
     gap: 7px;
     padding: 8px 9px;
@@ -1138,8 +1237,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   #touch {
-    padding-inline: 14px;
-    bottom: max(19px, env(safe-area-inset-bottom));
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
   }
 
   .touch-set {
@@ -1190,7 +1289,8 @@ body:has(#modal:not(.hidden)) #hud {
 
 @media (max-width: 380px) {
   .hud-top {
-    inset-inline: 12px;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
   }
 
   .top {
@@ -1211,12 +1311,26 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .location {
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0;
   }
 
-  .tool {
-    width: 26px;
+  .car-label {
+    display: none;
+  }
+
+  #mapBox {
+    bottom: calc(var(--pedal-bottom) + 103px);
+  }
+}
+
+@media (max-width: 445px) and (min-height: 521px) {
+  .tools {
+    margin-inline-start: auto;
+  }
+
+  #lookControls {
+    --look-top: calc(max(14px, env(safe-area-inset-top)) + 100px);
   }
 }
 
@@ -1227,7 +1341,6 @@ body:has(#modal:not(.hidden)) #hud {
 }
 
 @media (max-height: 420px) {
-  body:has(#welcome:not(.hidden)) #hud,
   .car-label,
   .garage-label {
     display: none;
@@ -1236,14 +1349,8 @@ body:has(#modal:not(.hidden)) #hud {
   #welcome {
     top: 50%;
     transform: translate(-50%, -50%);
-    max-height: calc(100dvh - 20px);
-    overflow: auto;
-    overscroll-behavior: contain;
+    max-height: calc(100dvh - 2 * max(10px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
     padding: 15px 20px;
-  }
-
-  #welcome .caption {
-    margin-bottom: 6px;
   }
 
   #welcome .welcome-copy {
@@ -1263,11 +1370,11 @@ body:has(#modal:not(.hidden)) #hud {
 @media (max-height: 420px) and (max-width: 850px),
   (max-height: 420px) and (pointer: coarse) {
   #dash {
-    bottom: 104px;
+    bottom: calc(var(--pedal-bottom) + 86px);
   }
 }
 
-@media (max-width: 600px) and (max-height: 420px),
+@media (max-width: 600px) and (max-height: 520px),
   (max-width: 850px) and (max-height: 300px) {
   .hud-top {
     top: max(6px, env(safe-area-inset-top));
@@ -1275,7 +1382,8 @@ body:has(#modal:not(.hidden)) #hud {
 
   .score-row {
     margin-top: 4px;
-    padding-inline-end: 112px;
+    min-height: 52px;
+    padding-inline-end: 118px;
   }
 
   .session {
@@ -1295,8 +1403,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   #dash {
-    top: calc(max(6px, env(safe-area-inset-top)) + 34px);
-    right: 14px;
+    top: calc(max(6px, env(safe-area-inset-top)) + 48px);
+    right: max(14px, env(safe-area-inset-right));
     bottom: auto;
     width: 112px;
     gap: 3px;
@@ -1332,7 +1440,7 @@ body:has(#modal:not(.hidden)) #hud {
 
   #dash .unit,
   #dash .slip {
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.02em;
   }
 
@@ -1368,9 +1476,40 @@ body:has(#modal:not(.hidden)) #hud {
   .chain-bar {
     grid-column: 1 / -1;
   }
+
+  .feedback:where(:has(#chain:not([hidden])):has(#toast:not(:empty), #audioStatus:not(:empty))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+
+    #lessonStatus {
+      grid-column: 1 / -1;
+    }
+
+    #chain {
+      grid-row: 2;
+      grid-template-columns: minmax(0, 1fr) auto;
+      min-width: 0;
+    }
+
+    .chain-bar {
+      width: min(136px, 100%);
+    }
+
+    #toast,
+    #audioStatus {
+      grid-column: 2;
+      min-width: 0;
+      padding-inline: 6px;
+      letter-spacing: 0;
+    }
+  }
 }
 
-@media (max-width: 380px) and (max-height: 420px) {
+@media (max-width: 380px) and (max-height: 520px) {
+  .identity > :not(.logo) {
+    display: none;
+  }
+
   .session {
     display: grid;
   }
@@ -1382,25 +1521,36 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .session .eyebrow {
-    min-width: 88px;
-    font-size: 10px;
+    min-width: 98px;
+    font-size: 11px;
     letter-spacing: 0.3px;
     white-space: nowrap;
   }
 }
 
+@media (min-width: 381px) and (max-width: 445px) and (max-height: 520px) {
+  .identity .logo,
+  .identity .location {
+    display: none;
+  }
+
+  .identity .brand {
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+}
+
 @media (max-width: 850px) and (max-height: 300px) {
+  #hud {
+    --pedal-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
   #welcome {
     padding: 12px 15px;
   }
 
-  #welcome .caption {
-    display: none;
-  }
-
   #welcome .welcome-title {
-    font-size: 21px;
-    line-height: 1.1;
+    font-size: 24px;
     margin-bottom: 6px;
   }
 
@@ -1410,10 +1560,6 @@ body:has(#modal:not(.hidden)) #hud {
 
   #welcome .secondary {
     margin-top: 7px;
-  }
-
-  #touch {
-    bottom: max(10px, env(safe-area-inset-bottom));
   }
 
   .touch-button,
@@ -1428,14 +1574,27 @@ body:has(#modal:not(.hidden)) #hud {
   }
 }
     </style>
+    <noscript>
+      <style>
+        #garage {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
 
   <body>
     <main id="garage" aria-label="After Hours garage">
       <canvas
         id="view"
-        aria-label="Three dimensional Tokyo parking garage drifting game"
+        role="region"
+        aria-label="Driving view"
+        aria-describedby="drivingInstructions"
       ></canvas>
+      <p id="drivingInstructions" hidden>
+        Use the arrow keys to drive. Press Space for the handbrake and Escape
+        to pause.
+      </p>
       <div id="vignette"></div>
       <div id="hud">
         <div class="hud-top">
@@ -1453,10 +1612,10 @@ body:has(#modal:not(.hidden)) #hud {
               <button
                 class="tool"
                 id="mute"
-                title="Sound (M)"
+                title="Sound"
                 aria-label="Sound"
                 aria-describedby="audioStatus"
-                aria-keyshortcuts="M"
+                data-letter-key="M"
                 aria-pressed="true"
               >
                 <svg
@@ -1478,9 +1637,9 @@ body:has(#modal:not(.hidden)) #hud {
               <button
                 class="tool"
                 id="camera"
-                title="Change camera (C)"
+                title="Change camera"
                 aria-label="Camera"
-                aria-keyshortcuts="C"
+                data-letter-key="C"
               >
                 <svg
                   aria-hidden="true"
@@ -1528,9 +1687,9 @@ body:has(#modal:not(.hidden)) #hud {
               <button
                 class="tool"
                 id="restart"
-                title="Restart session (R)"
+                title="Restart run"
                 aria-label="Restart"
-                aria-keyshortcuts="R"
+                data-letter-key="R"
               >
                 <svg
                   aria-hidden="true"
@@ -1548,8 +1707,11 @@ body:has(#modal:not(.hidden)) #hud {
                 id="help"
                 title="Controls / pause (Esc)"
                 aria-label="Controls and pause"
+                aria-haspopup="dialog"
+                aria-keyshortcuts="Escape"
               >
                 <svg
+                  aria-hidden="true"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -1568,13 +1730,13 @@ body:has(#modal:not(.hidden)) #hud {
                 <div class="score" id="score">000000</div>
               </div>
               <div>
-                <div class="eyebrow">PERSONAL BEST</div>
+                <div class="eyebrow" id="bestLabel">PERSONAL BEST</div>
                 <div class="best" id="best">000000</div>
               </div>
             </section>
             <div class="garage-label">
               <strong>SHUTO PARKING</strong
-              ><span id="modeLabel">B2 / FREE SESSION</span>
+              ><span id="modeLabel">B2 / FREE RUN</span>
             </div>
           </div>
           <div class="feedback">
@@ -1588,6 +1750,7 @@ body:has(#modal:not(.hidden)) #hud {
             </div>
             <div id="toast" role="status"></div>
             <p id="audioStatus" role="status"></p>
+            <div id="bankStatus" role="status"></div>
           </div>
         </div>
         <div id="mapBox">
@@ -1605,14 +1768,13 @@ body:has(#modal:not(.hidden)) #hud {
           <div class="map-caption">N ↑</div>
         </div>
         <div class="car-label">
-          <i class="stripe"></i>
           <div>
             <div class="car-name">MAZDA RX-7</div>
             <div class="car-spec">FD3S · TWIN ROTOR · RWD</div>
           </div>
         </div>
         <div class="footer-help">
-          <span><kbd>W A S D</kbd> DRIVE</span
+          <span><kbd class="letter-shortcut">W A S D</kbd><kbd class="arrows-only">↑ ← ↓ →</kbd> DRIVE</span
           ><span><kbd>SPACE</kbd> HANDBRAKE</span
           ><span><kbd>ESC</kbd> PAUSE</span>
         </div>
@@ -1684,14 +1846,13 @@ body:has(#modal:not(.hidden)) #hud {
         </div>
       </div>
       <section id="welcome">
-        <h1 class="welcome-title">MAKE THE NIGHT YOURS.</h1>
-        <p class="caption">THE CITY SLEEPS. YOU DON'T.</p>
+        <h1 class="welcome-title">AFTER HOURS</h1>
         <p class="welcome-copy">
-          Find your line. Tap the handbrake to break traction, then countersteer
-          and feed in the throttle.
+          Drift freely to set a personal best, or learn on a marked practice
+          corner.
         </p>
         <button id="start" class="primary">
-          ENTER THE GARAGE <small>↵</small></button
+          ENTER THE GARAGE <small aria-hidden="true">↵</small></button
         ><button id="practiceStart" class="secondary">PRACTICE CORNER</button>
       </section>
       <div
@@ -1702,11 +1863,11 @@ body:has(#modal:not(.hidden)) #hud {
         aria-label="Game paused and controls"
       >
         <div class="modal-card">
-          <button id="closeModal" class="close" aria-label="Close controls">
+          <button id="closeModal" class="close" aria-label="Resume driving">
             ×
           </button>
-          <h2>GARAGE PAUSED.</h2>
-          <p class="caption">TAKE A BREATH</p>
+          <h2>PAUSED</h2>
+          <p class="tip">Switch modes and pick up where you left off.</p>
           <div class="pause-actions">
             <button id="resume" class="primary">RESUME</button
             ><button id="switchMode" class="secondary">PRACTICE CORNER</button>
@@ -1714,26 +1875,38 @@ body:has(#modal:not(.hidden)) #hud {
           <details class="driving-help">
             <summary>Driving tips and controls</summary>
             <p class="tip">
-              Build speed, turn in, then tap the handbrake. Steer against the
-              slide and ease off the throttle to regain grip and bank the chain.
+              Build speed, turn, then tap the handbrake. Steer against the
+              slide and ease off the gas. Straighten out to bank your points.
             </p>
             <div class="keyboard-controls">
               <h3>Keyboard</h3>
               <div class="control-row">
-                <span>Accelerate</span><kbd>W / ↑</kbd>
+                <span>Accelerate</span><kbd><span class="letter-shortcut">W / </span>↑</kbd>
               </div>
               <div class="control-row">
-                <span>Steer</span><kbd>A D / ← →</kbd>
+                <span>Steer</span><kbd><span class="letter-shortcut">A D / </span>← →</kbd>
               </div>
               <div class="control-row">
-                <span>Brake / hold to reverse</span><kbd>S / ↓</kbd>
+                <span>Brake / hold to reverse</span><kbd><span class="letter-shortcut">S / </span>↓</kbd>
               </div>
               <div class="control-row">
                 <span>Handbrake</span><kbd>SPACE</kbd>
               </div>
-              <div class="control-row">
+              <div class="control-row letter-shortcut">
                 <span>Camera / sound / restart</span><kbd>C / M / R</kbd>
               </div>
+              <label class="letter-key-setting">
+                <input
+                  id="letterShortcuts"
+                  type="checkbox"
+                  aria-describedby="letterShortcutNote"
+                  checked
+                />
+                Enable letter shortcuts
+              </label>
+              <p class="tip" id="letterShortcutNote">
+                Arrow keys, Space and buttons stay active.
+              </p>
             </div>
             <div class="touch-help">
               <h3>Touch</h3>
@@ -1741,22 +1914,22 @@ body:has(#modal:not(.hidden)) #hud {
                 <span>Accelerate</span><kbd>HOLD GAS</kbd>
               </div>
               <div class="control-row">
-                <span>Steer while accelerating</span><kbd>HOLD ‹ / › + GAS</kbd>
+                <span>Steer with gas</span><kbd>HOLD ‹ / › + GAS</kbd>
               </div>
               <div class="control-row">
-                <span>Brake / hold to reverse</span><kbd>BRAKE</kbd>
+                <span>Brake / hold to reverse</span><kbd>HOLD BRAKE</kbd>
               </div>
               <div class="control-row">
                 <span>Start a slide</span><kbd>TAP E-BRAKE</kbd>
               </div>
+              <p class="tip">
+                Hold Space or Enter on a focused touch control. Voice
+                activation toggles it.
+              </p>
             </div>
             <p class="tip">
               Use Look around to scan from either chase camera. You can also
               drag the driving view with a mouse.
-            </p>
-            <p class="tip">
-              When a pedal has keyboard focus, hold Space or Enter. Voice
-              activation toggles that pedal on or off.
             </p>
             <div class="fine">
               A procedural tribute to the FD RX-7. Independent fan-made game.<br />Three.js,
@@ -1773,8 +1946,8 @@ body:has(#modal:not(.hidden)) #hud {
         <form method="dialog">
           <h2 id="restartTitle">Restart this run?</h2>
           <p id="restartDetail">
-            Your current run and score will be cleared. Your personal best is
-            saved.
+            Your car returns to the start and your run score resets. Your
+            personal best stays.
           </p>
           <div class="pause-actions">
             <button class="secondary" value="keep" autofocus>
@@ -1784,7 +1957,7 @@ body:has(#modal:not(.hidden)) #hud {
           </div>
         </form>
       </dialog>
-      <section id="error" aria-labelledby="errorTitle" hidden>
+      <section id="error" class="startup-error" aria-labelledby="errorTitle" hidden>
         <h2 id="errorTitle"></h2>
         <p id="errorText" role="alert"></p>
         <button id="reload" class="primary" aria-describedby="errorText">
@@ -1792,6 +1965,12 @@ body:has(#modal:not(.hidden)) #hud {
         </button>
       </section>
     </main>
+    <noscript>
+      <main class="startup-error">
+        <h1>JavaScript is off</h1>
+        <p>Enable JavaScript in your browser, then reload this file to play After Hours.</p>
+      </main>
+    </noscript>
     <!-- Bundled Arimo font license:
 Copyright 2026 The Arimo Project Authors (https://github.com/googlefonts/arimo)
 
@@ -3710,8 +3889,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         mesh.layers.set(MAIN_VIEW);
       }
     }
-    function render() {
-      renderer.shadowMap.needsUpdate = true;
+    function render(casterMoved) {
+      renderer.shadowMap.needsUpdate ||= casterMoved;
       camera.updateMatrixWorld();
       mirrorCam.position.copy(camera.position);
       mirrorCam.position.y = -camera.position.y;
@@ -3741,6 +3920,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const rh = Math.min(480, Math.max(200, Math.floor(height * 0.48)));
       reflectionTarget.setSize(rw, rh);
       resolution.set(rw, rh);
+      renderer.shadowMap.needsUpdate = true;
     }
     return { hideInReflection, render, resize };
   }
@@ -3806,7 +3986,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       skidGeo.setDrawRange(0, skidCount * 6);
       skidsDirty = true;
     }
-    const smokeCount = 112, smokeGeo = new THREE2.BufferGeometry(), smokePos = new Float32Array(smokeCount * 3), smokeAlpha = new Float32Array(smokeCount), smokeSize = new Float32Array(smokeCount), smokeData = [];
+    const smokeCount = 112, smokeGeo = new THREE2.BufferGeometry(), smokePos = new Float32Array(smokeCount * 3), smokeAlpha = new Float32Array(smokeCount), smokeSize = new Float32Array(smokeCount), smokeAttributes = [
+      new THREE2.BufferAttribute(smokePos, 3),
+      new THREE2.BufferAttribute(smokeAlpha, 1),
+      new THREE2.BufferAttribute(smokeSize, 1)
+    ], smokeData = [];
     for (let i = 0; i < smokeCount; i++) {
       smokeData.push({
         life: 0,
@@ -3818,22 +4002,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         size: 0
       });
     }
-    smokeGeo.setAttribute("position", new THREE2.BufferAttribute(smokePos, 3));
-    smokeGeo.setAttribute("aAlpha", new THREE2.BufferAttribute(smokeAlpha, 1));
-    smokeGeo.setAttribute("aSize", new THREE2.BufferAttribute(smokeSize, 1));
+    for (const [i, name] of ["position", "aAlpha", "aSize"].entries()) {
+      smokeGeo.setAttribute(name, smokeAttributes[i].setUsage(THREE2.DynamicDrawUsage));
+    }
+    smokeGeo.setDrawRange(0, 0);
     const smokeMat = new THREE2.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: THREE2.NormalBlending,
-      uniforms: { uScale: { value: innerHeight } },
-      vertexShader: `attribute float aAlpha;attribute float aSize;uniform float uScale;varying float vAlpha;void main(){vAlpha=aAlpha;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(aSize*uScale/-p.z,1.,240.);}`,
+      uniforms: { uScale: { value: 1 }, uPixelRatio: { value: 1 } },
+      vertexShader: `attribute float aAlpha;attribute float aSize;uniform float uScale;uniform float uPixelRatio;varying float vAlpha;void main(){vAlpha=aAlpha;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(aSize*uScale/-p.z,1.,240.)*uPixelRatio;}`,
       fragmentShader: `varying float vAlpha;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d*d),2.)*vAlpha;gl_FragColor=vec4(.64,.71,.72,a);}`
     });
     const smoke = new THREE2.Points(smokeGeo, smokeMat);
     smoke.name = "Tire smoke";
     smoke.frustumCulled = false;
+    smoke.onBeforeRender = (renderer) => {
+      const pixelRatio = renderer.getPixelRatio();
+      smokeMat.uniforms.uScale.value = renderer.domElement.height / pixelRatio;
+      smokeMat.uniforms.uPixelRatio.value = pixelRatio;
+    };
     scene.add(smoke);
-    let smokeNext = 0, smokeEmit = 0, seed = initialSeed;
+    let smokeNext = 0, smokeEmit = 0, smokeDirty = false, seed = initialSeed;
     function random() {
       seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
       return seed / 4294967296;
@@ -3881,8 +4071,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       for (let i = 0; i < smokeCount; i++) {
         const p = smokeData[i];
-        p.life = Math.max(0, p.life - dt);
         if (p.life > 0) {
+          smokeDirty = true;
+          p.life = Math.max(0, p.life - dt);
           p.x += p.vx * dt;
           p.z += p.vz * dt;
           p.y += dt * 0.3;
@@ -3895,32 +4086,45 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         skidGeo.attributes.position.needsUpdate = true;
         skidsDirty = false;
       }
-      for (let i = 0; i < smokeCount; i++) {
-        const p = smokeData[i];
-        smokePos[i * 3] = p.x;
-        smokePos[i * 3 + 1] = p.y;
-        smokePos[i * 3 + 2] = p.z;
-        smokeAlpha[i] = Math.min(1, p.life) * 0.27;
-        smokeSize[i] = p.size;
+      if (!smokeDirty) {
+        return;
       }
-      for (const a of Object.values(smokeGeo.attributes)) {
-        a.needsUpdate = true;
+      smokeDirty = false;
+      let active = 0;
+      for (const p of smokeData) {
+        if (p.life > 0) {
+          smokePos[active * 3] = p.x;
+          smokePos[active * 3 + 1] = p.y;
+          smokePos[active * 3 + 2] = p.z;
+          smokeAlpha[active] = Math.min(1, p.life) * 0.27;
+          smokeSize[active] = p.size;
+          active++;
+        }
+      }
+      smokeAlpha.fill(0, active, smokeGeo.drawRange.count);
+      smokeGeo.setDrawRange(0, active);
+      if (active > 0) {
+        for (const attribute of smokeAttributes) {
+          attribute.clearUpdateRanges();
+          attribute.addUpdateRange(0, active * attribute.itemSize);
+          attribute.needsUpdate = true;
+        }
       }
     }
     function reset() {
       skidCount = skidIndex = smokeNext = smokeEmit = 0;
       skidGeo.setDrawRange(0, 0);
       lastTire = [null, null];
+      smokeAlpha.fill(0, 0, smokeGeo.drawRange.count);
+      smokeGeo.setDrawRange(0, 0);
+      smokeDirty = false;
       for (const particle of smokeData) {
         particle.life = 0;
       }
       seed = initialSeed;
       skidSampleDue = false;
     }
-    function resize(height) {
-      smokeMat.uniforms.uScale.value = height;
-    }
-    return { objects: [skidMesh, smoke], reset, resize, step, flush };
+    return { objects: [skidMesh, smoke], reset, step, flush };
   }
 
   // src/scene.ts
@@ -3947,8 +4151,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       powerPreference: "high-performance",
       alpha: false
     });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
-    renderer.setSize(innerWidth, innerHeight, false);
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, Math.min(devicePixelRatio, 1.6));
     renderer.outputColorSpace = THREE2.SRGBColorSpace;
     renderer.toneMapping = THREE2.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -4688,13 +4891,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   var welcome = $("welcome");
   var restartDialog = $("restartDialog", "dialog");
   var lookControls = $("lookControls");
-  var background = [document.querySelector(".tools"), $("touch"), view];
+  var hudLayer = $("hud");
+  var lookButton = $("look", "button");
   var garageFailed = false;
   function fail(title, message) {
     garageFailed = true;
     restartDialog.close();
     lookControls.hidePopover?.();
-    for (const area of [view, $("hud"), welcome, modal]) {
+    for (const area of [view, hudLayer, welcome, modal]) {
       area.inert = true;
     }
     $("errorTitle").textContent = title;
@@ -4715,6 +4919,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         wheelAngle: 0,
         bank: null
       };
+    }, updateLetterShortcuts = function() {
+      const enabled = letterShortcuts.checked;
+      document.body.classList.toggle("letter-shortcuts-off", !enabled);
+      drivingInstructions.textContent = enabled ? `${baseInstructions} W, A, S and D also work.` : baseInstructions;
+      for (const { button, title, letter } of shortcutButtons) {
+        if (enabled && letter) {
+          button.title = `${title} (${letter})`;
+          button.setAttribute("aria-keyshortcuts", letter);
+        } else {
+          button.title = title;
+          button.removeAttribute("aria-keyshortcuts");
+        }
+      }
     }, clearInput = function() {
       keys.clear();
       touch.clear();
@@ -4724,10 +4941,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (const button of pedals) {
         updatePedal(button);
       }
-    }, toast = function(text, seconds = 2) {
-      $("toast").textContent = text;
+    }, toast = function(text, seconds = 2, hint = false) {
+      const notification = $("toast");
+      notification.toggleAttribute("data-hint", hint);
+      notification.textContent = text;
       toastUntil = performance.now() + seconds * 1e3;
-      $("toast").style.opacity = "1";
+      notification.style.opacity = "1";
     }, muteUI = function() {
       $("mute").setAttribute("aria-pressed", String(!muted));
       const unavailable = !!$("audioStatus").textContent;
@@ -4753,13 +4972,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       practicePaint.visible = mode === "practice";
       welcome.classList.toggle("hidden", running || paused);
       modal.classList.toggle("hidden", !paused);
-      for (const area of background) {
-        if (area) {
-          area.inert = paused || !running;
-        }
-      }
+      hudLayer.inert = view.inert = paused || !running;
       const canOrbit = running && !paused && cameraMode !== 2;
-      $("look", "button").disabled = cameraMode === 2;
+      lookButton.disabled = cameraMode === 2;
       if (!canOrbit) {
         lookControls.hidePopover?.();
       }
@@ -4769,7 +4984,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         object.visible = false;
       }
       run = runs[next] ??= createRun();
-      run.effects.resize(innerHeight);
       for (const object of run.effects.objects) {
         object.visible = true;
       }
@@ -4777,13 +4991,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       endOrbit(true);
       cameraSnap = true;
       clearToast();
+      $("bankStatus").textContent = "";
       mode = next;
       const practice = mode === "practice";
       document.body.classList.toggle("practice", practice);
       $("lessonStatus").classList.toggle("hidden", !practice);
-      $("modeLabel").textContent = practice ? "B2 / PRACTICE CORNER" : "B2 / FREE SESSION";
+      $("modeLabel").textContent = practice ? "B2 / PRACTICE CORNER" : "B2 / FREE RUN";
       $("scoreLabel").textContent = practice ? "PRACTICE SCORE" : "SESSION SCORE";
-      $("switchMode").textContent = practice ? "FREE SESSION" : "PRACTICE CORNER";
+      $("bestLabel").textContent = practice ? "FREE RUN BEST" : "PERSONAL BEST";
+      $("switchMode").textContent = practice ? "FREE RUN" : "PRACTICE CORNER";
       paintLesson();
     }, begin = function(next = "free") {
       if (garageFailed || running && !paused && mode === next) {
@@ -4803,8 +5019,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       lastTime = performance.now();
       if (opening && mode === "free") {
         toast(
-          matchMedia("(pointer: coarse)").matches ? "TURN IN \xB7 TAP E-BRAKE \xB7 COUNTERSTEER" : "TURN IN \xB7 TAP SPACE \xB7 COUNTERSTEER",
-          3.5
+          matchMedia("(pointer: coarse)").matches ? "TURN \xB7 TAP E-BRAKE \xB7 STEER BACK" : "TURN \xB7 TAP SPACE \xB7 STEER BACK",
+          3.5,
+          true
         );
       }
     }, pause = function(show) {
@@ -4813,7 +5030,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       if (show) {
         const active = document.activeElement;
-        focusBeforePause = isFocusable(active) ? active : null;
+        focusBeforePause = lookControls.contains(active) ? lookButton : isFocusable(active) ? active : null;
       }
       paused = show;
       clearInput();
@@ -4826,7 +5043,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           void startAudio();
         }
         const restore = focusBeforePause;
-        const destination = restore && restore !== document.body && !restore.closest("[inert], .hidden") ? restore : running ? view : $("start");
+        const destination = restore && restore !== document.body && !restore.matches(":disabled") && restore.getClientRects().length > 0 && !restore.closest("[inert], .hidden") ? restore : running ? view : $("start");
         destination.focus({ preventScroll: true });
         focusBeforePause = null;
       }
@@ -4844,6 +5061,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       sceneDirty = hudDirty = true;
       $("chain").hidden = true;
       clearToast();
+      $("bankStatus").textContent = "";
       run.effects.reset();
       clearInput();
       endOrbit(true);
@@ -4856,7 +5074,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         pause(false);
       }
       if (mode === "free") {
-        toast("SESSION RESTARTED");
+        toast("RUN RESTARTED");
       }
     }, requestRestart = function() {
       const stage = run.lesson.stage;
@@ -4872,9 +5090,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       restartDialog.showModal();
     }, cycleCamera = function() {
       cameraMode = (cameraMode + 1) % 3;
+      const active = document.activeElement;
+      const moveFocus = cameraMode === 2 && (active === lookButton || lookControls.contains(active));
       endOrbit(true);
       cameraSnap = true;
       viewState();
+      if (moveFocus) {
+        $("camera").focus({ preventScroll: true });
+      }
       toast(["CHASE CAMERA", "WIDE CAMERA", "BONNET CAMERA"][cameraMode], 1.5);
     }, pedalHeld = function(button) {
       return pedalToggles.has(button) || [...pedalKeys.values()].includes(button) || [...touch.values()].includes(button);
@@ -4928,7 +5151,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (panel.hidden) {
         return;
       }
-      $("chainLabel").textContent = displayBank ? "CLEAN EXIT \xB7 BANKED" : scoring ? "SCORING DRIFT" : "RECOVER TO BANK";
+      $("chainLabel").textContent = displayBank ? "POINTS BANKED" : scoring ? "SCORING DRIFT" : "STRAIGHTEN TO BANK";
       $("chainValue").textContent = displayBank ? "+" + bank.toLocaleString() : Math.floor(points).toLocaleString();
       $("multiplier").textContent = displayBank ? "" : "\xD7" + multiplier.toFixed(1);
       $("chainBar").style.width = Math.max(0, grace / LINK_SECONDS * 100) + "%";
@@ -4940,6 +5163,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (chain.banked) {
         run.score += chain.banked;
         run.bank = { points: chain.banked, until: now + 1300 };
+        const points = chain.banked === 1 ? "point" : "points";
+        $("bankStatus").textContent = `${chain.banked.toLocaleString()} ${points} banked. Score ${run.score.toLocaleString()}.`;
         if (mode === "free" && run.score > best) {
           best = run.score;
           try {
@@ -4958,7 +5183,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (chain.event === "uncontrolled-lost" || chain.event === "unsettled" || chain.event === "too-short") {
         run.bank = null;
         toast(
-          chain.event === "too-short" ? "SLIDE TOO SHORT" : "EXIT UNSETTLED \xB7 CHAIN LOST",
+          chain.event === "too-short" ? "SLIDE TOO SHORT" : "NO CLEAN EXIT \xB7 CHAIN LOST",
           1.4
         );
       }
@@ -5002,6 +5227,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       to.z = clamp4(to.z, -44.9, 44.9);
     }, updateVisuals = function(dt) {
       const { physics, wheelAngle } = run;
+      const casterMoved = car.group.position.x !== physics.x || car.group.position.z !== physics.z || car.group.rotation.y !== physics.heading || car.body.rotation.z !== physics.roll || car.body.rotation.x !== physics.pitch || car.frontWheels[0].rotation.y !== physics.steering || car.wheels[0].rotation.x !== wheelAngle;
       car.group.position.set(physics.x, 0, physics.z);
       car.group.rotation.y = physics.heading;
       car.body.rotation.z = physics.roll;
@@ -5064,18 +5290,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const snapX = Math.round(physics.x * 32) / 32, snapZ = Math.round(physics.z * 32) / 32;
       sun.position.set(snapX - 14, 24, snapZ - 10);
       sun.target.position.set(snapX, 0, snapZ);
+      return casterMoved;
     }, drawMap = function() {
       const { physics } = run;
       mg.clearRect(0, 0, 260, 266);
       mg.save();
       mg.translate(130, 133);
       mg.scale(-2.6, -2.6);
-      mg.strokeStyle = "#a3b3b155";
-      mg.lineWidth = 0.7;
+      mg.strokeStyle = "#a3b3b1a6";
+      mg.lineWidth = 0.9;
       mg.strokeRect(-WIDTH / 2, -LENGTH / 2, WIDTH, LENGTH);
-      mg.fillStyle = "#91a4a526";
+      mg.fillStyle = "#91a4a546";
       mg.fillRect(-5.5, -14.7, 11, 29.4);
-      mg.strokeStyle = "#bac7b94d";
+      mg.strokeStyle = "#bac7b988";
       mg.setLineDash([1.8, 2.3]);
       mg.beginPath();
       mg.moveTo(-16, -31);
@@ -5105,7 +5332,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         mg.stroke();
         mg.setLineDash([]);
       }
-      mg.fillStyle = "#bdc6bf99";
+      mg.fillStyle = "#bdc6bfc0";
       for (const o of obstacles) {
         if (o.type === "column") {
           mg.fillRect(o.x - 0.9, o.z - 0.9, 1.8, 1.8);
@@ -5194,21 +5421,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       hud(dt, now);
       if (driving || sceneDirty) {
-        updateVisuals(driving ? dt : 0);
+        const casterMoved = updateVisuals(driving ? dt : 0);
         run.effects.flush();
-        reflection.render();
+        reflection.render(casterMoved);
         sceneDirty = false;
       }
     }, resize = function() {
       if (garageFailed) {
         return;
       }
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
-      renderer.setSize(innerWidth, innerHeight, false);
+      renderer.setDrawingBufferSize(innerWidth, innerHeight, Math.min(devicePixelRatio, 1.6));
       camera.aspect = innerWidth / innerHeight;
       camera.updateProjectionMatrix();
       reflection.resize(innerWidth, innerHeight);
-      run.effects.resize(innerHeight);
       sceneDirty = hudDirty = true;
       cameraSnap = true;
     };
@@ -5231,6 +5456,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const neutral = { throttle: 0, brake: 0, steer: 0, handbrake: false };
     const keys = /* @__PURE__ */ new Set(), touch = /* @__PURE__ */ new Map(), pedalKeys = /* @__PURE__ */ new Map(), pedalToggles = /* @__PURE__ */ new Set();
     const pedals = [...document.querySelectorAll("[data-control]")];
+    const letterShortcuts = $("letterShortcuts", "input");
+    const shortcutButtons = Array.from(
+      document.querySelectorAll("[data-letter-key]"),
+      (button) => ({ button, title: button.title, letter: button.dataset.letterKey })
+    );
+    const drivingInstructions = $("drivingInstructions");
+    const baseInstructions = drivingInstructions.textContent?.trim() ?? "";
     const driveKeys = /* @__PURE__ */ new Set([
       "KeyW",
       "ArrowUp",
@@ -5254,9 +5486,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const storedBest = Number(localStorage.getItem("after-hours-best-v1"));
       best = Number.isSafeInteger(storedBest) && storedBest > 0 ? storedBest : 0;
       muted = localStorage.getItem("after-hours-muted-v1") === "1";
+      letterShortcuts.checked = localStorage.getItem("after-hours-letter-shortcuts-v1") !== "0";
     } catch {
     }
     sound.setMuted(muted);
+    updateLetterShortcuts();
+    letterShortcuts.addEventListener("change", () => {
+      updateLetterShortcuts();
+      try {
+        localStorage.setItem("after-hours-letter-shortcuts-v1", letterShortcuts.checked ? "1" : "0");
+      } catch {
+      }
+    });
     muteUI();
     async function startAudio() {
       const request = ++audioRequest;
@@ -5306,12 +5547,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
     addEventListener("keydown", (event) => {
-      if (garageFailed || restartDialog.open) {
+      if (garageFailed || restartDialog.open || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
         return;
       }
       const code = event.code;
       if (code === "Tab" && paused) {
-        const stops = [...modal.querySelectorAll("button, summary")];
+        const stops = [...modal.querySelectorAll("button, summary, input")].filter(
+          (element) => element.getClientRects().length > 0 && !element.matches(":disabled, details:not([open]) :not(summary)")
+        );
         const active = document.activeElement;
         const index = isFocusable(active) ? stops.indexOf(active) : -1;
         if (index < 0 || (event.shiftKey ? index === 0 : index === stops.length - 1)) {
@@ -5330,7 +5573,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         return;
       }
       const target2 = event.target;
-      const button = isElement(target2) ? target2.closest("button, a[href], input, select, textarea") : null;
+      const button = isElement(target2) ? target2.closest("button, a[href], input, select, textarea, summary") : null;
       if (button && (code === "Space" || code === "Enter" || code === "NumpadEnter")) {
         if (running && !paused && button.dataset.control) {
           event.preventDefault();
@@ -5345,7 +5588,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         begin();
         return;
       }
-      if (!running || paused) {
+      if (!running || paused || !letterShortcuts.checked && code.startsWith("Key")) {
         return;
       }
       if (driveKeys.has(code)) {
@@ -5456,15 +5699,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       });
     }
+    const handbrakeHint = matchMedia("(pointer: coarse)").matches ? "E-brake" : "Space";
     const lessonCopy = {
-      entry: "Approach the turn-in line at about 30 km/h.",
-      slide: "Turn right into the marked zone and tap the handbrake.",
-      exit: "Countersteer and roll through Grip Exit.",
+      entry: "Cross the TURN IN line at about 30 km/h.",
+      slide: `Turn right in the marked zone and tap ${handbrakeHint}.`,
+      exit: "Steer against the slide. Straighten for GRIP EXIT.",
       complete: "Corner complete. Restart to practice again.",
-      "missed-entry": "Turn-in line missed. Restart to retry.",
-      "missed-slide": "Slide zone missed. Restart to retry.",
-      "missed-exit": "Grip exit missed. Restart to retry.",
-      contact: "Contact. Restart for a clean run."
+      "missed-entry": "Missed entry. Restart and cross TURN IN.",
+      "missed-slide": `No drift in the zone. Restart and tap ${handbrakeHint}.`,
+      "missed-exit": "No clean exit. Restart and straighten before GRIP EXIT.",
+      contact: "Hit an obstacle. Restart for a clean run."
     };
     let cameraSnap = true;
     const desired = new THREE.Vector3(), target = new THREE.Vector3();
@@ -5483,7 +5727,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       pause(true);
       fail(
         "Graphics were interrupted.",
-        "Reload to reopen the garage. Your saved personal best will still be available."
+        "Reload to reopen the garage. The current run will end."
       );
     });
     window.__garage = {
