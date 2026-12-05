@@ -107,7 +107,8 @@ try {
     };
   }
   type Run = ReturnType<typeof createRun>;
-  const runs: { free: Run; practice?: Run } = { free: createRun() };
+  type SessionRuns = { free: Run; practice?: Run };
+  const runs: SessionRuns = { free: createRun() };
   let run = runs.free;
   const neutral: DrivingInput = { throttle: 0, brake: 0, steer: 0, handbrake: false };
   const keys = new Set<string>(),
