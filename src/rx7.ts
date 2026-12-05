@@ -22,10 +22,10 @@ export function createRX7(THREE: ThreeRuntime) {
   const shell = new THREE.Group();
   shell.position.y = -0.56;
   body.add(shell);
-  const wheels: Group[] = [],
-    frontWheels: Group[] = [],
-    tailLights: Mesh<BufferGeometry, MeshPhysicalMaterial>[] = [],
-    headLights: MaterialMesh[] = [];
+  const wheels: Array<Group> = [],
+    frontWheels: Array<Group> = [],
+    tailLights: Array<Mesh<BufferGeometry, MeshPhysicalMaterial>> = [],
+    headLights: Array<MaterialMesh> = [];
   const paint = new THREE.MeshPhysicalMaterial({
     color: 0xa6_0e_25,
     metalness: 0.64,
@@ -153,7 +153,7 @@ export function createRX7(THREE: ThreeRuntime) {
     m.position.set(x, y, z);
     return m;
   }
-  function poly(points: Vector3Tuple[], material: Material, parent = shell) {
+  function poly(points: Array<Vector3Tuple>, material: Material, parent = shell) {
     const p = [];
     for (const point of points) p.push(...point);
     const indices = [];
@@ -164,7 +164,7 @@ export function createRX7(THREE: ThreeRuntime) {
     geo.computeVertexNormals();
     return mesh(geo, material, parent);
   }
-  function tube(points: Vector3Tuple[], r: number, material: Material = trim, parent = shell) {
+  function tube(points: Array<Vector3Tuple>, r: number, material: Material = trim, parent = shell) {
     const curve = new THREE.CatmullRomCurve3(
       points.map((p) => new THREE.Vector3(...p)),
     );
@@ -193,7 +193,7 @@ export function createRX7(THREE: ThreeRuntime) {
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
     return m;
   }
-  const widthSections: Vector2Tuple[] = [
+  const widthSections: Array<Vector2Tuple> = [
     [-2.17, 0.74],
     [-2.07, 0.835],
     [-1.82, 0.885],
@@ -205,7 +205,7 @@ export function createRX7(THREE: ThreeRuntime) {
     [2.04, 0.785],
     [2.15, 0.66],
   ];
-  const heightSections: Vector2Tuple[] = [
+  const heightSections: Array<Vector2Tuple> = [
     [-2.17, 0.64],
     [-2.02, 0.755],
     [-1.55, 0.775],
@@ -216,7 +216,7 @@ export function createRX7(THREE: ThreeRuntime) {
     [1.88, 0.65],
     [2.15, 0.455],
   ];
-  function interp(a: Vector2Tuple[], z: number) {
+  function interp(a: Array<Vector2Tuple>, z: number) {
     for (let i = 1; i < a.length; i++) {
       if (z <= a[i][0]) {
         const t = (z - a[i - 1][0]) / (a[i][0] - a[i - 1][0]);
@@ -290,7 +290,7 @@ export function createRX7(THREE: ThreeRuntime) {
     g.computeVertexNormals();
     mesh(g, paint);
     for (const axle of [-1.225, 1.2]) {
-      const points: Vector3Tuple[] = [];
+      const points: Array<Vector3Tuple> = [];
       for (let i = 0; i <= 24; i++) {
         const a = (Math.PI * i) / 24,
           z = axle + 0.382 * Math.cos(a);
@@ -418,7 +418,7 @@ export function createRX7(THREE: ThreeRuntime) {
   bar([0.13, 0.807, 0.88], [0.54, 0.82, 0.79], 0.007, trim);
   // Hood panel seams preserve the long low RX-7 nose.
   for (const s of [-1, 1]) {
-    const p: Vector3Tuple[] = [];
+    const p: Array<Vector3Tuple> = [];
     for (let i = 0; i <= 10; i++) {
       const z = 0.94 + i * 0.09;
       const x = s * (0.44 + 0.06 * (i / 10));
@@ -681,8 +681,8 @@ export function createRX7(THREE: ThreeRuntime) {
   // Batch rigid pieces by material. This preserves suspension, steering and wheel
   // animation while reducing the tiny trim pieces to a handful of draw calls.
   function batchRigidParts(parent: Group, exclude = new Set<Object3D>()) {
-    const sets = new Map<string, MaterialMesh[]>();
-    for (const child of parent.children as SceneObject[]) {
+    const sets = new Map<string, Array<MaterialMesh>>();
+    for (const child of parent.children as Array<SceneObject>) {
       if (
         !child.isMesh ||
         exclude.has(child) ||

@@ -25,7 +25,7 @@ interface GarageInspection {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
   readonly renderer: WebGLRenderer;
-  readonly obstacles: GarageObstacle[];
+  readonly obstacles: Array<GarageObstacle>;
   readonly sound: GarageAudio;
   readonly state: {
     running: boolean;
@@ -467,7 +467,7 @@ try {
         (button) => button.dataset.control,
       ),
     );
-    const action = (name: string, ...codes: string[]) =>
+    const action = (name: string, ...codes: Array<string>) =>
       Number(held.has(name) || codes.some((code) => keys.has(code)));
     return {
       throttle: action("throttle", "KeyW", "ArrowUp"),
@@ -827,7 +827,7 @@ try {
     accumulator = 0,
     frames = 0,
     simSteps = 0,
-    frameTimes: number[] = [];
+    frameTimes: Array<number> = [];
   function animate(now: number) {
     if (garageFailed) return;
     requestAnimationFrame(animate);

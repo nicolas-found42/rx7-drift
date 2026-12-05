@@ -9,9 +9,9 @@ export const localMatrix = (mesh: Object3D) => {
 
 export function mergeMeshGeometry(
   THREE: ThreeRuntime,
-  meshes: readonly Mesh[],
+  meshes: ReadonlyArray<Mesh>,
   matrixOf: (mesh: Mesh) => Matrix4,
-  attributeNames: readonly (keyof typeof attributeSize)[],
+  attributeNames: ReadonlyArray<keyof typeof attributeSize>,
 ) {
   const geometries = meshes.map((mesh) => {
     const original = mesh.geometry;

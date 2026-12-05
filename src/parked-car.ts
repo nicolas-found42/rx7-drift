@@ -57,7 +57,7 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
     m.position.set(x, y, z);
     return m;
   }
-  function poly(points: Vector3Tuple[], mat: Material) {
+  function poly(points: Array<Vector3Tuple>, mat: Material) {
     const p = points.flat(),
       i = [];
     for (let n = 1; n < points.length - 1; n++) i.push(0, n, n + 1);
@@ -255,9 +255,9 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
       }
     }
   // One mesh per material, so the distant cars cost eight draw calls apiece.
-  const sets = new Map<string, MaterialMesh[]>();
+  const sets = new Map<string, Array<MaterialMesh>>();
   // Every child was added by add(), which creates a single-material mesh.
-  for (const child of group.children as MaterialMesh[]) {
+  for (const child of group.children as Array<MaterialMesh>) {
     const key = child.material.uuid;
     if (!sets.has(key)) sets.set(key, []);
     sets.get(key)!.push(child);

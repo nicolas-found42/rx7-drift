@@ -56,7 +56,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
   );
   const environment = new THREE.Group();
   scene.add(environment);
-  const obstacles: GarageObstacle[] = [];
+  const obstacles: Array<GarageObstacle> = [];
   const mats = {
     concrete: new THREE.MeshStandardMaterial({
       color: 0x74_7e_81,
@@ -633,7 +633,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
       material: Material;
       cast: boolean;
       receive: boolean;
-      parts: MaterialMesh[];
+      parts: Array<MaterialMesh>;
     }>();
     environment.traverse((m: SceneObject) => {
       if (!m.isMesh || m === floor || Array.isArray(m.material)) return;

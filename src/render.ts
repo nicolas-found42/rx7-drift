@@ -62,7 +62,7 @@ export function createRenderPass(
   camera.layers.enable(MAIN_VIEW);
   mirror.layers.set(MAIN_VIEW);
 
-  function hideInReflection(...meshes: Object3D[]) {
+  function hideInReflection(...meshes: Array<Object3D>) {
     for (const mesh of meshes) mesh.layers.set(MAIN_VIEW);
   }
   function render() {

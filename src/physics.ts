@@ -98,14 +98,14 @@ export class DriftPhysics {
     this._reverseHold = 0;
     this._rearBreakaway = 0;
   }
-  update(dt: number, input: Partial<DrivingInput> = {}, obstacles: readonly CollisionBox[] = []) {
+  update(dt: number, input: Partial<DrivingInput> = {}, obstacles: ReadonlyArray<CollisionBox> = []) {
     // Also safe for callers that supply an occasional long browser frame.
     dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
     const count = Math.max(1, Math.ceil(dt * 120));
     const step = dt / count;
     for (let i = 0; i < count; i++) this._step(step, input, obstacles);
   }
-  _step(dt: number, input: Partial<DrivingInput>, obstacles: readonly CollisionBox[]) {
+  _step(dt: number, input: Partial<DrivingInput>, obstacles: ReadonlyArray<CollisionBox>) {
     if (dt === 0) return;
     const throttle = clamp(input.throttle || 0, 0, 1);
     const brake = clamp(input.brake || 0, 0, 1);
@@ -295,7 +295,7 @@ export class DriftPhysics {
     );
     this.distance += this.speed * dt;
   }
-  _collide(obstacles: readonly CollisionBox[]) {
+  _collide(obstacles: ReadonlyArray<CollisionBox>) {
     const s = Math.sin(this.heading),
       c = Math.cos(this.heading);
     const axes = [

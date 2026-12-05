@@ -41,7 +41,7 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
   scene.add(skidMesh);
   let skidIndex = 0,
     skidCount = 0,
-    lastTire: (GroundPoint | null)[] = [null, null],
+    lastTire: Array<GroundPoint | null> = [null, null],
     skidSampleDue = false,
     skidsDirty = false;
   function addSkid(a: GroundPoint, b: GroundPoint, width: number) {
@@ -86,7 +86,7 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
     smokePos = new Float32Array(smokeCount * 3),
     smokeAlpha = new Float32Array(smokeCount),
     smokeSize = new Float32Array(smokeCount),
-    smokeData: SmokeParticle[] = [];
+    smokeData: Array<SmokeParticle> = [];
   for (let i = 0; i < smokeCount; i++)
     smokeData.push({
       life: 0,
