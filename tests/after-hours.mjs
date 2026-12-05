@@ -13,7 +13,10 @@ const [command, baseline, output] = process.argv.slice(2);
 const tick = 1 / 120;
 const approach = [[270,1,0],[28,1,-1],[41,1,-1,true],[35,1,1]];
 const exit = [[80,0,0,false,1],[216,0,0]];
-const report = (name, value) => console.log(JSON.stringify({name,...value}));
+const report = (name, value) => process.stdout.write(JSON.stringify({name,...value}) + "\n");
+const lessonPosition = (x,z) => ({x,z,forwardSpeed:8,contacted:false});
+const boxCenter = box => ({x:box.x+box.width/2,y:box.y+box.height/2});
+const intersects = (a,b) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom;
 
 function scripts(html) {
   return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
@@ -22,12 +25,16 @@ function fixed(chain, count, car, handbrake = false) {
   const events = [];
   for (let i = 0; i < count; i++) {
     chain.step(tick, car, handbrake);
-    if (chain.event) events.push({event:chain.event,banked:chain.banked});
+    if (chain.event) {
+      events.push({event:chain.event,banked:chain.banked});
+    }
   }
   return events;
 }
 function rules(html, stock, fresh) {
-  for (const script of scripts(html)) new vm.Script(script);
+  for (const script of scripts(html)) {
+    new vm.Script(script);
+  }
   const slide = {speed:8,forwardSpeed:7.6,slipAngle:.31,yawRate:.5,skid:.65,contacted:false};
   const settled = {...slide,forwardSpeed:8,slipAngle:.025,yawRate:.10,skid:0};
   const chain = new DriftChain();
@@ -82,7 +89,9 @@ function rules(html, stock, fresh) {
     const p = new Physics();
     p.vz = 12;
     for (const [ticks,throttle,steer,handbrake] of scenario) {
-      for (let i=0;i<ticks;i++) p.update(tick,{throttle,steer,handbrake:!!handbrake});
+      for (let i=0;i<ticks;i++) {
+        p.update(tick,{throttle,steer,handbrake:!!handbrake});
+      }
     }
     return Math.abs(p.slipAngle)*180/Math.PI;
   };
@@ -95,14 +104,13 @@ function rules(html, stock, fresh) {
     fixed(chain, 48, slide);
     assert.equal(fixed(chain,168,{...settled,yawRate:.51})[0]?.event,'unsettled');
     const lesson = new CornerLesson();
-    const position = (x,z) => ({x,z,forwardSpeed:8,contacted:false});
-    lesson.step(position(-15,-16),chain);
-    lesson.step(position(-15,-20),chain);
+    lesson.step(lessonPosition(-15,-16),chain);
+    lesson.step(lessonPosition(-15,-20),chain);
     assert.equal(lesson.stage,'entry');
-    lesson.step(position(-15,-16),chain);
+    lesson.step(lessonPosition(-15,-16),chain);
     assert.equal(lesson.stage,'slide');
-    lesson.step(position(-15,-20),chain);
-    lesson.step({...position(-16,-12),contacted:true},chain);
+    lesson.step(lessonPosition(-15,-20),chain);
+    lesson.step({...lessonPosition(-16,-12),contacted:true},chain);
     assert.equal(lesson.stage,'contact');
     report('fresh reverse-gate and angular recovery boundaries', {stage:lesson.stage});
   }
@@ -127,8 +135,12 @@ async function open(browser, file, options = {}, deterministic = false, beforeLo
   const page = await browser.newPage({offline:true,viewport:{width:1280,height:720},...options});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  if (deterministic) await page.addInitScript(installReplayClock);
-  if (beforeLoad) await page.addInitScript(beforeLoad);
+  if (deterministic) {
+    await page.addInitScript(installReplayClock);
+  }
+  if (beforeLoad) {
+    await page.addInitScript(beforeLoad);
+  }
   await page.goto(pathToFileURL(resolve(file)).href);
   assert.deepEqual(errors,[]);
   assert.equal(await page.evaluate(() => window.__garage?.ready),true);
@@ -144,11 +156,17 @@ function play(page, stages, cadence = 2) {
     const garage = window.__garage;
     for (const [ticks, throttle, steer, handbrake = false, brake = 0] of stages) {
       const controls = { throttle, steer, handbrake, brake };
-      if (garage.step) garage.step(ticks / 120, controls); // Historical build.
-      else window.garageReplay.drive(ticks, controls, cadence);
+      if (garage.step) {
+        garage.step(ticks / 120, controls); // Historical build.
+      } else {
+        window.garageReplay.drive(ticks, controls, cadence);
+      }
     }
-    if (garage.render) garage.render();
-    else if (!stages.length) window.garageReplay.frame();
+    if (garage.render) {
+      garage.render();
+    } else if (!stages.length) {
+      window.garageReplay.frame();
+    }
     return garage.state;
   }, { stages, cadence });
 }
@@ -254,11 +272,15 @@ async function browserCases(browser, fresh) {
     ctx.fillRect = function(x,y,width,height) {
       const gate = this.fillStyle === '#ffe1a4' ? 'entry' :
         this.fillStyle.startsWith('rgba(249, 196, 102,') ? 'slide' : null;
-      if (gate) result[gate] = point(x+width/2,y+height/2);
+      if (gate) {
+        result[gate] = point(x+width/2,y+height/2);
+      }
       return fillRect.call(this,x,y,width,height);
     };
     ctx.moveTo = function(x,y) {
-      if (this.strokeStyle === '#d7f796' && this.getLineDash().length) exitStart = x;
+      if (this.strokeStyle === '#d7f796' && this.getLineDash().length) {
+        exitStart = x;
+      }
       if (this.fillStyle === '#ff694e') {
         result.car = point(0,0);
         result.nose = point(x,y);
@@ -266,8 +288,9 @@ async function browserCases(browser, fresh) {
       return moveTo.call(this,x,y);
     };
     ctx.lineTo = function(x,y) {
-      if (this.strokeStyle === '#d7f796' && this.getLineDash().length)
+      if (this.strokeStyle === '#d7f796' && this.getLineDash().length) {
         result.exit = point((exitStart+x)/2,y);
+      }
       return lineTo.call(this,x,y);
     };
     window.garageReplay.frame();
@@ -379,8 +402,7 @@ async function browserCases(browser, fresh) {
   const right = await touch.locator('[data-control=right]').boundingBox();
   const hand = await touch.locator('[data-control=handbrake]').boundingBox();
   assert(right.x+right.width<hand.x);
-  const center = box => ({x:box.x+box.width/2,y:box.y+box.height/2});
-  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[center(gas),center(right)]});
+  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[boxCenter(gas),boxCenter(right)]});
   await touch.waitForFunction(() => window.__garage.state.input.throttle === 1 && window.__garage.state.input.steer === -1);
   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await touch.waitForFunction(() => window.__garage.state.input.throttle === 0 && window.__garage.state.input.steer === 0);
@@ -406,7 +428,7 @@ async function browserCases(browser, fresh) {
   assert.equal((await state(touch)).orbitYaw,-Math.PI/4);
   await touch.getByRole('button',{name:'Center view',exact:true}).tap();
   assert.equal((await state(touch)).orbitYaw,0);
-  report('320px touch chord and uncluttered score', {steerCenter:center(right),gap:hand.x-(right.x+right.width)});
+  report('320px touch chord and uncluttered score', {steerCenter:boxCenter(right),gap:hand.x-(right.x+right.width)});
   await touch.close();
 
   for (const [width,height] of [[320,240],[568,320]]) {
@@ -416,19 +438,23 @@ async function browserCases(browser, fresh) {
     assert(active.chain > 0);
     assert.equal(active.lesson,'exit');
     const boxes = await compact.evaluate(() => {
-      const rect = el => el.getBoundingClientRect().toJSON();
+      const hudSelectors = {
+        session: '.session',
+        dash: '#dash',
+        speedUnit: '#dash .unit',
+        slip: '#dash .slip',
+        lesson: '#lessonStatus',
+        chain: '#chain',
+      };
+      const hud = Object.fromEntries(Object.entries(hudSelectors).map(([name, selector]) => [
+        name, document.querySelector(selector).getBoundingClientRect().toJSON(),
+      ]));
       return {
-        controls:[...document.querySelectorAll('[data-control]')].map(rect),
-        toolButtons:[...document.querySelectorAll('.tool')].map(rect),
-        session:rect(document.querySelector('.session')),
-        dash:rect(document.querySelector('#dash')),
-        speedUnit:rect(document.querySelector('#dash .unit')),
-        slip:rect(document.querySelector('#dash .slip')),
-        lesson:rect(document.querySelector('#lessonStatus')),
-        chain:rect(document.querySelector('#chain')),
+        ...hud,
+        controls: Array.from(document.querySelectorAll('[data-control]'), el => el.getBoundingClientRect().toJSON()),
+        toolButtons: Array.from(document.querySelectorAll('.tool'), el => el.getBoundingClientRect().toJSON()),
       };
     });
-    const intersects = (a,b) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom;
     assert(!boxes.controls.some(button => [boxes.lesson,boxes.chain,boxes.dash].some(hud => intersects(button,hud))));
     assert(!intersects(boxes.session,boxes.dash));
     assert(!intersects(boxes.session,boxes.lesson));
@@ -459,9 +485,14 @@ async function browserCases(browser, fresh) {
     await camera.mouse.move(600,400); await camera.mouse.down(); await camera.mouse.move(780,405,{steps:5});
     const dragged = await state(camera);
     assert.equal(dragged.cameraMode,mode);
-    if (mode !== 2) assert(Math.abs(dragged.orbitYaw)>1);
-    else assert.equal(dragged.orbitYaw,0);
-    if (fresh && mode === 1) await camera.locator('#view').dispatchEvent('pointercancel',{pointerId:1});
+    if (mode !== 2) {
+      assert(Math.abs(dragged.orbitYaw)>1);
+    } else {
+      assert.equal(dragged.orbitYaw,0);
+    }
+    if (fresh && mode === 1) {
+      await camera.locator('#view').dispatchEvent('pointercancel',{pointerId:1});
+    }
     await camera.mouse.up();
     await camera.waitForFunction(() => Math.abs(window.__garage.state.orbitYaw)<.06,undefined,{timeout:3000});
     await camera.keyboard.press('c');
@@ -547,7 +578,9 @@ async function auditGuide() {
     const path = join(root,name);
     const source = await readFile(path,'utf8');
     for (const [, href] of source.matchAll(/\]\(([^)]+)\)/g)) {
-      if (href.startsWith('https://') || href.startsWith('#')) continue;
+      if (href.startsWith('https://') || href.startsWith('#')) {
+        continue;
+      }
       const local = decodeURIComponent(href.split('#')[0]);
       assert(!isAbsolute(local) && !local.includes(':'), `${name} has a machine-specific link to ${local}`);
       await access(resolve(dirname(path),local));
@@ -575,13 +608,19 @@ async function coldStartCases(browser) {
   const noWebGL = await browser.newPage({offline:true,viewport:{width:320,height:240}});
   const remoteRequests = [];
   noWebGL.on('request', request => {
-    if (/^https?:/.test(request.url())) remoteRequests.push(request.url());
+    if (/^https?:/.test(request.url())) {
+      remoteRequests.push(request.url());
+    }
   });
   await noWebGL.addInitScript(() => {
-    const getContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function(type,...options) {
-      return /webgl/i.test(type) ? null : getContext.call(this,type,...options);
-    };
+    const prototype = HTMLCanvasElement.prototype;
+    const contextMethod = Object.getOwnPropertyDescriptor(prototype, "getContext");
+    Object.defineProperty(prototype, "getContext", {
+      ...contextMethod,
+      value(type, ...options) {
+        return /webgl/i.test(type) ? null : contextMethod.value.call(this, type, ...options);
+      },
+    });
   });
   await noWebGL.goto(pathToFileURL(target).href);
   await noWebGL.locator('#reload').waitFor();
@@ -627,27 +666,30 @@ async function reviewCases(browser, beforeFile) {
   await driving.locator('#practiceStart').click();
   const snapshots = [];
   for (const cadence of [1,2,5]) {
-    if (snapshots.length) await confirmRestart(driving);
+    if (snapshots.length) {
+      await confirmRestart(driving);
+    }
     const slide = await play(driving,approach,cadence);
     const tracks = await driving.evaluate(async () => {
       const { scene } = window.__garage;
       const skid = scene.children.find(object => object.visible && object.name === 'Tire tracks').geometry;
       const smoke = scene.children.find(object => object.visible && object.name === 'Tire smoke').geometry;
-      const fingerprint = async array => Array.from(
-        new Uint8Array(await crypto.subtle.digest('SHA-256',array)),
-      );
       const { count } = skid.drawRange;
       const skidPositions = skid.getAttribute('position').array.subarray(0,count*3);
       const { position, aAlpha, aSize } = smoke.attributes;
       const lit = [];
       for (let i=0;i<aAlpha.count;i++) {
-        if (aAlpha.array[i] === 0) continue;
+        if (aAlpha.array[i] === 0) {
+          continue;
+        }
         lit.push(i, ...position.array.subarray(i*3,i*3+3), aAlpha.array[i], aSize.array[i]);
       }
-      return {
-        segments:count/6, particles:lit.length/6, skid:await fingerprint(skidPositions),
-        smoke:await fingerprint(new Float32Array(lit)),
-      };
+      const [skidHash, smokeHash] = await Promise.all(
+        [skidPositions, new Float32Array(lit)].map(async values =>
+          Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', values))),
+        ),
+      );
+      return { segments: count / 6, particles: lit.length / 6, skid: skidHash, smoke: smokeHash };
     });
     const bank = await play(driving,exit,cadence);
     snapshots.push({
@@ -668,20 +710,20 @@ async function reviewCases(browser, beforeFile) {
   await driving.close();
 
   const broken = await open(browser,target,{},true,() => {
-    const createOscillator = AudioContext.prototype.createOscillator;
-    const close = AudioContext.prototype.close;
     let fail = true;
-    AudioContext.prototype.createOscillator = function(...args) {
-      if (fail) {
-        fail = false;
-        throw new Error('Injected oscillator creation failure');
+    window.AudioContext = class extends AudioContext {
+      createOscillator() {
+        if (fail) {
+          fail = false;
+          throw new Error('Injected oscillator creation failure');
+        }
+        return super.createOscillator();
       }
-      return createOscillator.apply(this,args);
-    };
-    AudioContext.prototype.close = function() {
-      const result = close.call(this);
-      window.audioClosed = result.then(() => this.state);
-      return result;
+      close() {
+        const result = super.close();
+        window.audioClosed = result.then(() => this.state);
+        return result;
+      }
     };
   });
   const errors = [];
@@ -710,31 +752,38 @@ async function reviewCases(browser, beforeFile) {
   await broken.close();
 
   const delayed = await open(browser,target,{},true,() => {
-    const state = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'state').get;
-    const resume = AudioContext.prototype.resume;
-    const ramp = AudioParam.prototype.linearRampToValueAtTime;
     let delayed = true;
     window.masterTargets = [];
-    Object.defineProperty(AudioContext.prototype,'state',{
-      get() { return delayed ? 'suspended' : state.call(this); },
-    });
-    AudioContext.prototype.resume = function() {
-      const resumed = resume.call(this);
-      return new Promise((resolve,reject) => {
-        window.finishAudioResume = async () => {
-          try {
-            await resumed;
-            delayed = false;
-            resolve();
-          } catch (error) {
-            reject(error);
+    window.AudioContext = class extends AudioContext {
+      get state() {
+        return delayed ? 'suspended' : super.state;
+      }
+      resume() {
+        const resumed = super.resume();
+        return new Promise((resolve, reject) => {
+          window.finishAudioResume = async () => {
+            try {
+              await resumed;
+              delayed = false;
+              resolve();
+            } catch (error) {
+              reject(error);
+            }
+          };
+        });
+      }
+      createGain() {
+        const node = super.createGain();
+        const param = node.gain;
+        const ramp = param.linearRampToValueAtTime.bind(param);
+        param.linearRampToValueAtTime = (value, time) => {
+          if (param === window.__garage?.sound.graph?.master.gain) {
+            window.masterTargets.push(value);
           }
+          return ramp(value, time);
         };
-      });
-    };
-    AudioParam.prototype.linearRampToValueAtTime = function(value,time) {
-      if (this === window.__garage?.sound.graph?.master.gain) window.masterTargets.push(value);
-      return ramp.call(this,value,time);
+        return node;
+      }
     };
   });
   await delayed.locator('#start').click();
@@ -765,7 +814,9 @@ async function reviewCases(browser, beforeFile) {
       return render.apply(this,args);
     };
     try {
-      for (let i = 0; i < 30; i++) window.garageReplay.frame(2);
+      for (let i = 0; i < 30; i++) {
+        window.garageReplay.frame(2);
+      }
       const steady = {...count};
       window.dispatchEvent(new Event('resize'));
       window.garageReplay.frame(2);
@@ -794,7 +845,9 @@ async function reviewCases(browser, beforeFile) {
         return await page.evaluate(async () => {
           const signatures = [];
           window.__garage.scene.traverse(mesh => {
-            if (!mesh.isMesh) return;
+            if (!mesh.isMesh) {
+              return;
+            }
             signatures.push(Promise.all(Object.entries(mesh.geometry.attributes).map(
               async ([name,{array,itemSize}]) => [name,itemSize,array.length,
                 Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',array)))],
@@ -820,11 +873,17 @@ if (command === 'audit') {
 } else {
   const browser = await chromiumBrowser();
   try {
-    if (command === 'browser' && baseline === 'cold-start') await coldStartCases(browser);
-    else if (command === 'browser') await browserCases(browser,baseline === 'fresh');
-    else if (command === 'captures') await captures(browser,baseline,output);
-    else if (command === 'review') await reviewCases(browser,baseline);
-    else throw new Error('Use rules, browser, captures, review, or audit.');
+    if (command === 'browser' && baseline === 'cold-start') {
+      await coldStartCases(browser);
+    } else if (command === 'browser') {
+      await browserCases(browser,baseline === 'fresh');
+    } else if (command === 'captures') {
+      await captures(browser,baseline,output);
+    } else if (command === 'review') {
+      await reviewCases(browser,baseline);
+    } else {
+      throw new Error('Use rules, browser, captures, review, or audit.');
+    }
   } finally {
     await browser.close();
   }

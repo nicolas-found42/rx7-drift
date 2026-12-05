@@ -27,7 +27,7 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
   const skidMesh = new THREE.Mesh(
     skidGeo,
     new THREE.MeshBasicMaterial({
-      color: 0x101a1e,
+      color: 0x10_1a_1e,
       transparent: true,
       opacity: 0.51,
       depthWrite: false,
@@ -41,14 +41,16 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
   scene.add(skidMesh);
   let skidIndex = 0,
     skidCount = 0,
-    lastTire: (GroundPoint | null)[] = [null, null],
+    lastTire: Array<GroundPoint | null> = [null, null],
     skidSampleDue = false,
     skidsDirty = false;
   function addSkid(a: GroundPoint, b: GroundPoint, width: number) {
     const dx = b.x - a.x,
       dz = b.z - a.z,
       len = Math.hypot(dx, dz);
-    if (len < 0.035 || len > 2.5) return;
+    if (len < 0.035 || len > 2.5) {
+      return;
+    }
     const nx = (-dz / len) * width,
       nz = (dx / len) * width,
       i = skidIndex * 18,
@@ -86,8 +88,8 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
     smokePos = new Float32Array(smokeCount * 3),
     smokeAlpha = new Float32Array(smokeCount),
     smokeSize = new Float32Array(smokeCount),
-    smokeData: SmokeParticle[] = [];
-  for (let i = 0; i < smokeCount; i++)
+    smokeData: Array<SmokeParticle> = [];
+  for (let i = 0; i < smokeCount; i++) {
     smokeData.push({
       life: 0,
       x: 0,
@@ -97,6 +99,7 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       vz: 0,
       size: 0,
     });
+  }
   smokeGeo.setAttribute("position", new THREE.BufferAttribute(smokePos, 3));
   smokeGeo.setAttribute("aAlpha", new THREE.BufferAttribute(smokeAlpha, 1));
   smokeGeo.setAttribute("aSize", new THREE.BufferAttribute(smokeSize, 1));
@@ -117,15 +120,17 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
     seed = initialSeed;
 
   function random() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
+    seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+    return seed / 4_294_967_296;
   }
   function step(dt: number, physics: DriftPhysics) {
     const skid = physics.skid > 0.18 && physics.speed > 2.5;
     const haze = clamp((Math.abs(physics.rearSlip) - 0.12) * 2.1, 0, 0.65);
     // Sample the 120 Hz simulation at 60 Hz, regardless of presentation cadence.
     skidSampleDue = !skidSampleDue;
-    if (!skid) lastTire[0] = lastTire[1] = null;
+    if (!skid) {
+      lastTire[0] = lastTire[1] = null;
+    }
     if (skid) {
       const s = Math.sin(physics.heading),
         c = Math.cos(physics.heading);
@@ -141,7 +146,10 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       ];
       if (!skidSampleDue) {
         for (let i = 0; i < tires.length; i++) {
-          if (lastTire[i]) addSkid(lastTire[i]!, tires[i], 0.112);
+          const previous = lastTire[i];
+          if (previous) {
+            addSkid(previous, tires[i], 0.112);
+          }
           lastTire[i] = tires[i];
         }
       }
@@ -149,7 +157,7 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       smokeEmit += dt * (12 + physics.skid * 26 + haze * 24);
       while (smokeEmit > 1) {
         smokeEmit--;
-        let p = smokeData[smokeNext++ % smokeCount],
+        const p = smokeData[smokeNext++ % smokeCount],
           t = tires[smokeNext % 2];
         p.life = 1.25 + haze * 0.45;
         p.x = t.x;
@@ -161,7 +169,7 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       }
     }
     for (let i = 0; i < smokeCount; i++) {
-      let p = smokeData[i];
+      const p = smokeData[i];
       p.life = Math.max(0, p.life - dt);
       if (p.life > 0) {
         p.x += p.vx * dt;
@@ -185,14 +193,18 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       smokeAlpha[i] = Math.min(1, p.life) * 0.27;
       smokeSize[i] = p.size;
     }
-    for (const a of Object.values(smokeGeo.attributes)) a.needsUpdate = true;
+    for (const a of Object.values(smokeGeo.attributes)) {
+      a.needsUpdate = true;
+    }
   }
 
   function reset() {
     skidCount = skidIndex = smokeNext = smokeEmit = 0;
     skidGeo.setDrawRange(0, 0);
     lastTire = [null, null];
-    for (const particle of smokeData) particle.life = 0;
+    for (const particle of smokeData) {
+      particle.life = 0;
+    }
     seed = initialSeed;
     skidSampleDue = false;
   }

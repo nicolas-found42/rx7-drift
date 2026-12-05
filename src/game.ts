@@ -2,7 +2,7 @@ import type { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import type { DrivingInput } from "./physics.ts";
 import type { LessonStage } from "./rules.ts";
 import type { GarageObstacle } from "./scene.ts";
-import type { ThreeRuntime } from "./three.ts";
+import { require2DContext } from "./canvas.ts";
 import { GarageAudio } from "./audio.ts";
 import { DriftPhysics } from "./physics.ts";
 import {
@@ -26,7 +26,7 @@ interface GarageInspection {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
   readonly renderer: WebGLRenderer;
-  readonly obstacles: GarageObstacle[];
+  readonly obstacles: Array<GarageObstacle>;
   readonly sound: GarageAudio;
   readonly state: {
     running: boolean;
@@ -56,24 +56,47 @@ declare global {
   }
 }
 
-const THREE = (globalThis as typeof globalThis & { THREE: ThreeRuntime }).THREE;
+const THREE = globalThis.THREE;
 const FIXED_STEP = 1 / 120;
 const spawn = { x: -15, z: -27, heading: 0 };
 
-const $ = (id: string) => document.getElementById(id)!,
-  clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
-const view = $("view") as HTMLCanvasElement,
+function $(id: string): HTMLElement;
+function $<Tag extends keyof HTMLElementTagNameMap>(
+  id: string,
+  tag: Tag,
+): HTMLElementTagNameMap[Tag];
+function $(id: string, tag?: keyof HTMLElementTagNameMap): HTMLElement {
+  const element = document.getElementById(id);
+  if (!element) {
+    throw new Error(`Missing game element #${id}.`);
+  }
+  if (tag && (element.localName !== tag || element.namespaceURI !== "http://www.w3.org/1999/xhtml")) {
+    throw new Error(`Expected #${id} to be an HTML ${tag} element.`);
+  }
+  return element;
+}
+function isElement(target: EventTarget | null): target is Element {
+  return target !== null && "nodeType" in target && target.nodeType === Node.ELEMENT_NODE;
+}
+type FocusableElement = Element & Pick<HTMLElement, "focus">;
+function isFocusable(element: Element | null): element is FocusableElement {
+  return element !== null && "focus" in element && typeof element.focus === "function";
+}
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+const view = $("view", "canvas"),
   modal = $("modal"),
   welcome = $("welcome"),
-  restartDialog = $("restartDialog") as HTMLDialogElement,
-  lookControls = $("lookControls") as LookControls;
-const background = [document.querySelector<HTMLElement>(".tools")!, $("touch"), view];
+  restartDialog = $("restartDialog", "dialog"),
+  lookControls: LookControls = $("lookControls");
+const background = [document.querySelector<HTMLElement>(".tools"), $("touch"), view];
 let garageFailed = false;
 function fail(title: string, message: string) {
   garageFailed = true;
   restartDialog.close();
   lookControls.hidePopover?.();
-  for (const area of [view, $("hud"), welcome, modal]) area.inert = true;
+  for (const area of [view, $("hud"), welcome, modal]) {
+    area.inert = true;
+  }
   $("errorTitle").textContent = title;
   $("errorText").textContent = message;
   $("error").hidden = false;
@@ -108,7 +131,8 @@ try {
     };
   }
   type Run = ReturnType<typeof createRun>;
-  const runs: { free: Run; practice?: Run } = { free: createRun() };
+  type SessionRuns = { free: Run; practice?: Run };
+  const runs: SessionRuns = { free: createRun() };
   let run = runs.free;
   const neutral: DrivingInput = { throttle: 0, brake: 0, steer: 0, handbrake: false };
   const keys = new Set<string>(),
@@ -139,7 +163,7 @@ try {
   let best = 0,
     toastUntil = 0;
   let currentInput = neutral,
-    focusBeforePause: HTMLElement | SVGElement | null = null;
+    focusBeforePause: FocusableElement | null = null;
   let orbit: CameraDrag | null = null,
     orbitSelected = false,
     orbitYaw = 0;
@@ -151,7 +175,9 @@ try {
     const storedBest = Number(localStorage.getItem("after-hours-best-v1"));
     best = Number.isSafeInteger(storedBest) && storedBest > 0 ? storedBest : 0;
     muted = localStorage.getItem("after-hours-muted-v1") === "1";
-  } catch (error) {}
+  } catch {
+    // Keep the default settings when storage is unavailable.
+  }
   sound.setMuted(muted);
 
   function clearInput() {
@@ -160,7 +186,9 @@ try {
     pedalKeys.clear();
     pedalToggles.clear();
     currentInput = neutral;
-    for (const button of pedals) updatePedal(button);
+    for (const button of pedals) {
+      updatePedal(button);
+    }
   }
   function toast(text: string, seconds = 2) {
     $("toast").textContent = text;
@@ -172,8 +200,8 @@ try {
     const unavailable = !!$("audioStatus").textContent;
     $("mute").toggleAttribute("data-unavailable", unavailable);
     $("soundIcon")
-      .querySelector(".waves")!
-      .setAttribute(
+      .querySelector(".waves")
+      ?.setAttribute(
         "d",
         muted || unavailable
           ? "M17 9l5 6M22 9l-5 6"
@@ -189,7 +217,9 @@ try {
       return;
     }
     const ok = await sound.start();
-    if (request !== audioRequest || garageFailed) return;
+    if (request !== audioRequest || garageFailed) {
+      return;
+    }
     $("audioStatus").textContent = ok
       ? ""
       : "Sound unavailable. Pause and resume to retry.";
@@ -198,10 +228,14 @@ try {
   function toggleMute() {
     muted = !muted;
     sound.setMuted(muted);
-    if (running && !paused) void startAudio();
+    if (running && !paused) {
+      void startAudio();
+    }
     try {
       localStorage.setItem("after-hours-muted-v1", muted ? "1" : "0");
-    } catch (error) {}
+    } catch {
+      // The current mute setting still applies for this session.
+    }
     muteUI();
   }
   function viewState() {
@@ -210,17 +244,27 @@ try {
     practicePaint.visible = mode === "practice";
     welcome.classList.toggle("hidden", running || paused);
     modal.classList.toggle("hidden", !paused);
-    for (const area of background) area.inert = paused || !running;
+    for (const area of background) {
+      if (area) {
+        area.inert = paused || !running;
+      }
+    }
     const canOrbit = running && !paused && cameraMode !== 2;
-    ($("look") as HTMLButtonElement).disabled = cameraMode === 2;
-    if (!canOrbit) lookControls.hidePopover?.();
+    $("look", "button").disabled = cameraMode === 2;
+    if (!canOrbit) {
+      lookControls.hidePopover?.();
+    }
     view.classList.toggle("orbit-ready", canOrbit);
   }
   function switchRun(next: Mode) {
-    for (const object of run.effects.objects) object.visible = false;
+    for (const object of run.effects.objects) {
+      object.visible = false;
+    }
     run = runs[next] ??= createRun();
     run.effects.resize(innerHeight);
-    for (const object of run.effects.objects) object.visible = true;
+    for (const object of run.effects.objects) {
+      object.visible = true;
+    }
     accumulator = 0;
     endOrbit(true);
     cameraSnap = true;
@@ -236,9 +280,13 @@ try {
     paintLesson();
   }
   function begin(next: Mode = "free") {
-    if (garageFailed || (running && !paused && mode === next)) return;
+    if (garageFailed || (running && !paused && mode === next)) {
+      return;
+    }
     const opening = !running;
-    if (mode !== next) switchRun(next);
+    if (mode !== next) {
+      switchRun(next);
+    }
     running = true;
     paused = false;
     focusBeforePause = null;
@@ -257,15 +305,23 @@ try {
     }
   }
   function pause(show: boolean) {
-    if (garageFailed || paused === show) return;
-    if (show) focusBeforePause = document.activeElement as HTMLElement | SVGElement | null;
+    if (garageFailed || paused === show) {
+      return;
+    }
+    if (show) {
+      const active = document.activeElement;
+      focusBeforePause = isFocusable(active) ? active : null;
+    }
     paused = show;
     clearInput();
     endOrbit(true);
     viewState();
-    if (show) $("resume").focus();
-    else {
-      if (running) void startAudio();
+    if (show) {
+      $("resume").focus();
+    } else {
+      if (running) {
+        void startAudio();
+      }
       const restore = focusBeforePause;
       const destination =
         restore &&
@@ -303,8 +359,12 @@ try {
   }
   function restart() {
     resetSession();
-    if (paused) pause(false);
-    if (mode === "free") toast("SESSION RESTARTED");
+    if (paused) {
+      pause(false);
+    }
+    if (mode === "free") {
+      toast("SESSION RESTARTED");
+    }
   }
   function requestRestart() {
     const stage = run.lesson.stage;
@@ -324,9 +384,14 @@ try {
     restartDialog.showModal();
   }
   restartDialog.addEventListener("close", () => {
-    if (garageFailed) return;
-    if (restartDialog.returnValue === "restart") restart();
-    else pause(false);
+    if (garageFailed) {
+      return;
+    }
+    if (restartDialog.returnValue === "restart") {
+      restart();
+    } else {
+      pause(false);
+    }
   });
   function cycleCamera() {
     cameraMode = (cameraMode + 1) % 3;
@@ -351,16 +416,21 @@ try {
   view.tabIndex = -1;
   viewState();
   if (matchMedia("(pointer: coarse)").matches) {
-    const touchHelp = document.querySelector(".touch-help")!;
-    document.querySelector(".keyboard-controls")!.before(touchHelp);
+    const touchHelp = document.querySelector(".touch-help");
+    if (touchHelp) {
+      document.querySelector(".keyboard-controls")?.before(touchHelp);
+    }
   }
 
   addEventListener("keydown", (event) => {
-    if (garageFailed || restartDialog.open) return;
+    if (garageFailed || restartDialog.open) {
+      return;
+    }
     const code = event.code;
     if (code === "Tab" && paused) {
-      const stops = [...modal.querySelectorAll<HTMLElement>("button, summary")];
-      const index = stops.indexOf(document.activeElement as HTMLElement);
+      const stops: Array<FocusableElement> = [...modal.querySelectorAll<HTMLElement>("button, summary")];
+      const active = document.activeElement;
+      const index = isFocusable(active) ? stops.indexOf(active) : -1;
       if (
         index < 0 ||
         (event.shiftKey ? index === 0 : index === stops.length - 1)
@@ -371,14 +441,18 @@ try {
       return;
     }
     if (code === "Escape") {
-      if (lookControls.hidePopover && lookControls.matches(":popover-open"))
+      if (lookControls.hidePopover && lookControls.matches(":popover-open")) {
         return;
-      if (!event.repeat) pause(!paused);
+      }
+      if (!event.repeat) {
+        pause(!paused);
+      }
       return;
     }
-    const button = (event.target as Element).closest?.<HTMLElement>(
-      "button, a[href], input, select, textarea",
-    );
+    const target = event.target;
+    const button = isElement(target)
+      ? target.closest<HTMLElement>("button, a[href], input, select, textarea")
+      : null;
     if (
       button &&
       (code === "Space" || code === "Enter" || code === "NumpadEnter")
@@ -396,21 +470,36 @@ try {
       begin();
       return;
     }
-    if (!running || paused) return;
-    if (driveKeys.has(code)) {
-      event.preventDefault();
-      if (!event.repeat) keys.add(code);
+    if (!running || paused) {
       return;
     }
-    if (event.repeat) return;
-    if (code === "KeyM") toggleMute();
-    if (code === "KeyR") requestRestart();
-    if (code === "KeyC") cycleCamera();
+    if (driveKeys.has(code)) {
+      event.preventDefault();
+      if (!event.repeat) {
+        keys.add(code);
+      }
+      return;
+    }
+    if (event.repeat) {
+      return;
+    }
+    if (code === "KeyM") {
+      toggleMute();
+    }
+    if (code === "KeyR") {
+      requestRestart();
+    }
+    if (code === "KeyC") {
+      cycleCamera();
+    }
   });
   addEventListener("keyup", (event) => {
     keys.delete(event.code);
     const pedal = pedalKeys.get(event.code);
-    if (pedalKeys.delete(event.code)) updatePedal(pedal!);
+    if (pedal) {
+      pedalKeys.delete(event.code);
+      updatePedal(pedal);
+    }
   });
   function pedalHeld(button: HTMLElement) {
     return (
@@ -426,7 +515,9 @@ try {
   for (const button of pedals) {
     updatePedal(button);
     button.addEventListener("pointerdown", (event) => {
-      if (!running || paused || event.button !== 0) return;
+      if (!running || paused || event.button !== 0) {
+        return;
+      }
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
       touch.set(event.pointerId, button);
@@ -436,27 +527,39 @@ try {
       touch.delete(event.pointerId);
       updatePedal(button);
     };
-    for (const action of ["pointerup", "pointercancel", "lostpointercapture"] as const)
+    for (const action of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
       button.addEventListener(action, release);
+    }
     button.addEventListener("blur", () => {
-      for (const [code, pedal] of pedalKeys)
-        if (pedal === button) pedalKeys.delete(code);
+      for (const [code, pedal] of pedalKeys) {
+        if (pedal === button) {
+          pedalKeys.delete(code);
+        }
+      }
       updatePedal(button);
     });
     button.addEventListener("click", (event) => {
       // Assistive technologies invoke buttons without a physical press.
-      if (!running || paused || event.detail !== 0) return;
-      if (!pedalToggles.delete(button)) pedalToggles.add(button);
+      if (!running || paused || event.detail !== 0) {
+        return;
+      }
+      if (!pedalToggles.delete(button)) {
+        pedalToggles.add(button);
+      }
       updatePedal(button);
     });
   }
   function suspendDriving() {
     clearInput();
-    if (running && !paused) pause(true);
+    if (running && !paused) {
+      pause(true);
+    }
   }
   addEventListener("blur", suspendDriving);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) suspendDriving();
+    if (document.hidden) {
+      suspendDriving();
+    }
   });
   function input() {
     const held = new Set(
@@ -464,7 +567,7 @@ try {
         (button) => button.dataset.control,
       ),
     );
-    const action = (name: string, ...codes: string[]) =>
+    const action = (name: string, ...codes: Array<string>) =>
       Number(held.has(name) || codes.some((code) => keys.has(code)));
     return {
       throttle: action("throttle", "KeyW", "ArrowUp"),
@@ -481,22 +584,30 @@ try {
     orbit = null;
     orbitSelected = false;
     view.classList.remove("orbit-drag");
-    if (id != null && view.hasPointerCapture(id))
+    if (id !== undefined && view.hasPointerCapture(id)) {
       view.releasePointerCapture(id);
+    }
     if (reset || reducedMotion.matches) {
       orbitYaw = 0;
-      if (reducedMotion.matches) cameraSnap = true;
+      if (reducedMotion.matches) {
+        cameraSnap = true;
+      }
     }
   }
   for (const button of lookControls.querySelectorAll<HTMLElement>("[data-look]")) {
     button.addEventListener("click", () => {
-      if (!running || paused || cameraMode === 2) return;
-      const direction = { left: 1, center: 0, right: -1 }[button.dataset.look as "left" | "center" | "right"];
+      if (!running || paused || cameraMode === 2) {
+        return;
+      }
+      const look = button.dataset.look;
+      const direction = look === "left" ? 1 : look === "right" ? -1 : 0;
       orbitYaw = direction
         ? clamp(orbitYaw + (direction * Math.PI) / 4, -Math.PI, Math.PI)
         : 0;
       orbitSelected = orbitYaw !== 0;
-      if (reducedMotion.matches) cameraSnap = true;
+      if (reducedMotion.matches) {
+        cameraSnap = true;
+      }
     });
   }
   view.addEventListener("pointerdown", (event) => {
@@ -507,23 +618,27 @@ try {
       orbit ||
       event.button !== 0 ||
       event.pointerType !== "mouse"
-    )
+    ) {
       return;
+    }
     view.setPointerCapture(event.pointerId);
     orbit = { id: event.pointerId, x: event.clientX, yaw: orbitYaw };
     view.classList.add("orbit-drag");
   });
   view.addEventListener("pointermove", (event) => {
-    if (orbit?.id === event.pointerId)
+    if (orbit?.id === event.pointerId) {
       orbitYaw = clamp(
         orbit.yaw + (orbit.x - event.clientX) * 0.009,
         -Math.PI,
         Math.PI,
       );
+    }
   });
   for (const action of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
     view.addEventListener(action, (event) => {
-      if (orbit?.id === event.pointerId) endOrbit();
+      if (orbit?.id === event.pointerId) {
+        endOrbit();
+      }
     });
   }
 
@@ -540,7 +655,9 @@ try {
   function paintLesson() {
     const element = $("lessonStatus");
     const text = lessonCopy[run.lesson.stage];
-    if (element.textContent !== text) element.textContent = text;
+    if (element.textContent !== text) {
+      element.textContent = text;
+    }
   }
   function paintChain() {
     const { points, multiplier, grace, scoring } = run.chain;
@@ -548,7 +665,9 @@ try {
     const displayBank = bank > 0 && points === 0;
     const panel = $("chain");
     panel.hidden = !(displayBank || points > 0);
-    if (panel.hidden) return;
+    if (panel.hidden) {
+      return;
+    }
     $("chainLabel").textContent = displayBank
       ? "CLEAN EXIT · BANKED"
       : scoring
@@ -574,7 +693,9 @@ try {
         best = run.score;
         try {
           localStorage.setItem("after-hours-best-v1", String(best));
-        } catch (error) {}
+        } catch {
+          // The best score is still available for this session.
+        }
       }
     }
     if (chain.event === "contact" || chain.event === "contact-lost") {
@@ -597,21 +718,24 @@ try {
         1.4,
       );
     }
-    if (mode === "practice") lesson.step(physics, chain);
+    if (mode === "practice") {
+      lesson.step(physics, chain);
+    }
     effects.step(dt, physics);
     run.wheelAngle += (physics.forwardSpeed / 0.322) * dt;
     run.elapsed += dt;
     simSteps++;
   }
 
-  let cameraSnap = true,
-    wheelAngle = 0;
+  let cameraSnap = true;
   const desired = new THREE.Vector3(),
     target = new THREE.Vector3();
   function cameraCollision(from: Vector3, to: Vector3) {
     let length = 1;
     for (const o of obstacles) {
-      if (o.height < 1.8) continue;
+      if (o.height < 1.8) {
+        continue;
+      }
       const dx = to.x - from.x,
         dz = to.z - from.z;
       let tmin = 0,
@@ -629,13 +753,16 @@ try {
         } else {
           let a = (min - f) / d,
             b = (max - f) / d;
-          if (a > b) [a, b] = [b, a];
+          if (a > b) {
+            [a, b] = [b, a];
+          }
           tmin = Math.max(tmin, a);
           tmax = Math.min(tmax, b);
         }
       }
-      if (tmin <= tmax && tmin > 0 && tmin < length)
+      if (tmin <= tmax && tmin > 0 && tmin < length) {
         length = Math.max(0.2, tmin - 0.035);
+      }
     }
     to.lerpVectors(from, to, length);
     to.x = clamp(to.x, -36.9, 36.9);
@@ -647,12 +774,17 @@ try {
     car.group.rotation.y = physics.heading;
     car.body.rotation.z = physics.roll;
     car.body.rotation.x = physics.pitch;
-    for (const f of car.frontWheels) f.rotation.y = physics.steering;
-    for (const w of car.wheels) w.rotation.x = wheelAngle;
-    if (car.tailLights.length)
+    for (const f of car.frontWheels) {
+      f.rotation.y = physics.steering;
+    }
+    for (const w of car.wheels) {
+      w.rotation.x = wheelAngle;
+    }
+    if (car.tailLights.length) {
       car.tailLights[0].material.emissiveIntensity = currentInput.brake
         ? 2.0
         : 0.32;
+    }
     contact.position.set(physics.x, 0.016, physics.z);
     contact.rotation.z = physics.heading;
     const sn = Math.sin(physics.heading),
@@ -660,13 +792,17 @@ try {
     headPool.position.set(physics.x + sn * 6.1, 0.019, physics.z + cs * 6.1);
     headPool.rotation.z = physics.heading;
     const snapThisFrame = cameraSnap;
-    let hd = Math.atan2(
+    const hd = Math.atan2(
       Math.sin(physics.heading - camHeading),
       Math.cos(physics.heading - camHeading),
     );
     camHeading += hd * (1 - Math.exp(-dt * (cameraMode === 2 ? 18 : 4.7)));
-    if (cameraSnap) camHeading = physics.heading;
-    if (!orbit && !orbitSelected) orbitYaw *= Math.exp(-dt * 5);
+    if (cameraSnap) {
+      camHeading = physics.heading;
+    }
+    if (!orbit && !orbitSelected) {
+      orbitYaw *= Math.exp(-dt * 5);
+    }
     const cameraHeading = camHeading + orbitYaw;
     const s = Math.sin(cameraHeading),
       c = Math.cos(cameraHeading),
@@ -675,7 +811,7 @@ try {
       desired.set(physics.x + sn * 1.15, 1.12, physics.z + cs * 1.15);
       target.set(physics.x + sn * 13, 1.07, physics.z + cs * 13);
     } else {
-      let distance = cameraMode === 1 ? 10.2 : 7.4;
+      const distance = cameraMode === 1 ? 10.2 : 7.4;
       desired.set(
         physics.x - s * distance + c * 0.65,
         cameraMode === 1 ? 4.7 : 3.15,
@@ -710,7 +846,7 @@ try {
     sun.position.set(snapX - 14, 24, snapZ - 10);
     sun.target.position.set(snapX, 0, snapZ);
   }
-  const mg = ($("map") as HTMLCanvasElement).getContext("2d")!;
+  const mg = require2DContext($("map", "canvas"));
   function drawMap() {
     const { physics } = run;
     mg.clearRect(0, 0, 260, 266);
@@ -756,7 +892,9 @@ try {
     }
     mg.fillStyle = "#bdc6bf99";
     for (const o of obstacles) {
-      if (o.type === "column") mg.fillRect(o.x - 0.9, o.z - 0.9, 1.8, 1.8);
+      if (o.type === "column") {
+        mg.fillRect(o.x - 0.9, o.z - 0.9, 1.8, 1.8);
+      }
     }
     mg.translate(physics.x, physics.z);
     mg.rotate(-physics.heading);
@@ -774,9 +912,13 @@ try {
   }
   let hudClock = 0;
   function hud(dt: number, now: number) {
-    if (toastUntil && now >= toastUntil) clearToast();
+    if (toastUntil && now >= toastUntil) {
+      clearToast();
+    }
     hudClock += dt;
-    if (!hudDirty && (paused || !running || hudClock < 0.05)) return;
+    if (!hudDirty && (paused || !running || hudClock < 0.05)) {
+      return;
+    }
     hudClock = 0;
     hudDirty = false;
     const { physics, chain } = run;
@@ -807,9 +949,7 @@ try {
           ? "SLIDE"
           : "GRIP";
     $("gripLabel").style.color = physics.skid > 0.22 ? "#d7f796" : "#9eafb5";
-    // The DOM textContent setter converts a numeric value to text.
-    ($("rpmValue") as { textContent: string | number | null }).textContent =
-      Math.round(physics.rpm);
+    $("rpmValue").textContent = String(Math.round(physics.rpm));
     $("tachTrack").style.setProperty(
       "--rpm-fill",
       `${clamp(physics.rpm / 8500, 0, 1) * 100}%`,
@@ -821,17 +961,21 @@ try {
   let lastTime = performance.now(),
     accumulator = 0,
     frames = 0,
-    simSteps = 0,
-    frameTimes: number[] = [];
+    simSteps = 0;
+  const frameTimes: Array<number> = [];
   function animate(now: number) {
-    if (garageFailed) return;
+    if (garageFailed) {
+      return;
+    }
     requestAnimationFrame(animate);
     const rawDt = Math.max(0, (now - lastTime) / 1000),
       dt = Math.min(0.075, rawDt);
     lastTime = now;
     frames++;
     frameTimes.push(rawDt);
-    if (frameTimes.length > 120) frameTimes.shift();
+    if (frameTimes.length > 120) {
+      frameTimes.shift();
+    }
     const driving = running && !paused;
     currentInput = driving ? input() : neutral;
     if (driving) {
@@ -846,9 +990,13 @@ try {
 
     sound.update(dt, run.physics, currentInput);
     const bankExpired = run.bank !== null && now >= run.bank.until;
-    if (bankExpired) run.bank = null;
+    if (bankExpired) {
+      run.bank = null;
+    }
     if (driving || hudDirty || bankExpired) {
-      if (mode === "practice") paintLesson();
+      if (mode === "practice") {
+        paintLesson();
+      }
       paintChain();
     }
     hud(dt, now);
@@ -860,7 +1008,9 @@ try {
     }
   }
   function resize() {
-    if (garageFailed) return;
+    if (garageFailed) {
+      return;
+    }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
@@ -922,8 +1072,7 @@ try {
     },
   };
   requestAnimationFrame(animate);
-} catch (e) {
-  console.error(e);
+} catch {
   fail(
     "The garage couldn’t open.",
     "Open this file in a browser with WebGL and graphics acceleration enabled.",

@@ -15,6 +15,8 @@ const [template, baseCSS, responsiveCSS, vendor, bundle] = await Promise.all([
     bundle: true,
     write: false,
     format: "iife",
+    // Keep the standalone script's original strict-mode directives.
+    tsconfigRaw: { compilerOptions: { alwaysStrict: false } },
     logLevel: "warning",
   }),
 ]);
@@ -30,14 +32,16 @@ let html = template.replace(
 );
 for (const [name, source] of Object.entries(blocks)) {
   const marker = new RegExp(`^ +<!-- game-content:${name} -->$`, "m");
-  if (!marker.test(html)) throw new Error(`Missing build marker ${name}`);
+  if (!marker.test(html)) {
+    throw new Error(`Missing build marker ${name}`);
+  }
   html = html.replace(marker, () => source);
 }
 
 const output = new URL("index.html", root);
 if (process.argv.includes("--check")) {
   if ((await readFile(output, "utf8")) !== html) {
-    console.error("index.html is out of date. Run npm run build.");
+    process.stderr.write("index.html is out of date. Run npm run build.\n");
     process.exitCode = 1;
   }
 } else {

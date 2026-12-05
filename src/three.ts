@@ -1,11 +1,13 @@
 import type { BufferGeometry, Material, Mesh, Object3D, Texture } from "three";
 
 // The standalone HTML loads the pinned Three.js script before the game bundle.
-export type ThreeRuntime = typeof import("three");
+export type ThreeRuntime = typeof globalThis.THREE;
 
-export type MaterialMesh = Mesh<BufferGeometry, Material>;
 type MappableMaterial = Material & { map?: Texture | null };
-type MappableMesh = Mesh<BufferGeometry, MappableMaterial | Material[]>;
+export type MaterialMesh = Mesh<BufferGeometry, MappableMaterial>;
 
-// Three.js exposes isMesh on meshes, but omits it on other scene objects.
-export type SceneObject = Object3D & (MappableMesh | { readonly isMesh?: false });
+// Three.js marks its meshes with isMesh, including those created by the pinned global runtime.
+export function isSingleMaterialMesh(object: Object3D): object is MaterialMesh {
+  return "isMesh" in object && object.isMesh === true &&
+    "material" in object && !Array.isArray(object.material);
+}

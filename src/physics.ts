@@ -98,15 +98,19 @@ export class DriftPhysics {
     this._reverseHold = 0;
     this._rearBreakaway = 0;
   }
-  update(dt: number, input: Partial<DrivingInput> = {}, obstacles: readonly CollisionBox[] = []) {
+  update(dt: number, input: Partial<DrivingInput> = {}, obstacles: ReadonlyArray<CollisionBox> = []) {
     // Also safe for callers that supply an occasional long browser frame.
     dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
     const count = Math.max(1, Math.ceil(dt * 120));
     const step = dt / count;
-    for (let i = 0; i < count; i++) this._step(step, input, obstacles);
+    for (let i = 0; i < count; i++) {
+      this._step(step, input, obstacles);
+    }
   }
-  _step(dt: number, input: Partial<DrivingInput>, obstacles: readonly CollisionBox[]) {
-    if (dt === 0) return;
+  _step(dt: number, input: Partial<DrivingInput>, obstacles: ReadonlyArray<CollisionBox>) {
+    if (dt === 0) {
+      return;
+    }
     const throttle = clamp(input.throttle || 0, 0, 1);
     const brake = clamp(input.brake || 0, 0, 1);
     const steer = clamp(input.steer || 0, -1, 1);
@@ -117,8 +121,8 @@ export class DriftPhysics {
     this.contacted = false;
     const s = Math.sin(this.heading),
       c = Math.cos(this.heading);
-    let u = this.vx * s + this.vz * c;
-    let v = this.vx * c - this.vz * s;
+    const u = this.vx * s + this.vz * c;
+    const v = this.vx * c - this.vz * s;
     const speed = Math.hypot(u, v);
     // Steering keeps countersteer authority at speed, with a progressive rack.
     const steerLimit = 0.58 - 0.19 * clamp(speed / 22, 0, 1);
@@ -129,8 +133,11 @@ export class DriftPhysics {
       dt,
     );
     // Holding the brake after stopping selects reverse, without an abrupt reversal.
-    if (brake > 0.2 && throttle < 0.05 && u < 0.45) this._reverseHold += dt;
-    else this._reverseHold = 0;
+    if (brake > 0.2 && throttle < 0.05 && u < 0.45) {
+      this._reverseHold += dt;
+    } else {
+      this._reverseHold = 0;
+    }
     const reverse =
       (this._reverseHold > 0.32 || u < -0.6) && brake > 0.1 && throttle < 0.1;
     const direction = reverse ? -1 : 1;
@@ -172,10 +179,12 @@ export class DriftPhysics {
       driveInput *
       (reverse ? 2600 : 5300 / (1 + Math.abs(u) * 0.028)) *
       speedFalloff;
-    if (this._shiftCooldown > 0.16 && !reverse) driveForce *= 0.44;
+    if (this._shiftCooldown > 0.16 && !reverse) {
+      driveForce *= 0.44;
+    }
     const rolling =
       Math.abs(u) > 0.02 ? Math.sign(u) * (155 + 0.47 * u * u) : 0;
-    const braking = brakeInput * 10800 * clamp(u / 0.45, -1, 1);
+    const braking = brakeInput * 10_800 * clamp(u / 0.45, -1, 1);
     const rearLockDrag = handbrake ? 2500 * clamp(u / 0.5, -1, 1) : 0;
     let longitudinalForce = driveForce - braking - rolling - rearLockDrag;
     this.frontLoad = clamp(
@@ -214,10 +223,10 @@ export class DriftPhysics {
       (handbrake ? 0.23 : 1);
     // Smooth saturation avoids the chatter produced by clamping linear tire forces.
     let frontLateral =
-      -frontCapacity * Math.tanh((alphaFront * 78000) / frontCapacity);
+      -frontCapacity * Math.tanh((alphaFront * 78_000) / frontCapacity);
     let rearLateral =
       -rearCapacity *
-      Math.tanh((alphaRear * 72000) / Math.max(rearCapacity, 1));
+      Math.tanh((alphaRear * 72_000) / Math.max(rearCapacity, 1));
     const lowSpeedGrip = clamp(Math.abs(u) / 2.4, 0, 1);
     frontLateral *= lowSpeedGrip;
     rearLateral *= lowSpeedGrip;
@@ -295,7 +304,7 @@ export class DriftPhysics {
     );
     this.distance += this.speed * dt;
   }
-  _collide(obstacles: readonly CollisionBox[]) {
+  _collide(obstacles: ReadonlyArray<CollisionBox>) {
     const s = Math.sin(this.heading),
       c = Math.cos(this.heading);
     const axes = [
@@ -312,8 +321,9 @@ export class DriftPhysics {
         if (
           Math.abs(dx) > obstacle.hx + 2.4 ||
           Math.abs(dz) > obstacle.hz + 2.4
-        )
+        ) {
           continue;
+        }
         let depth = Infinity,
           nx = 0,
           nz = 0,
@@ -337,7 +347,9 @@ export class DriftPhysics {
             nz = az * sign;
           }
         }
-        if (!overlap) continue;
+        if (!overlap) {
+          continue;
+        }
         touched = this.contacted = true;
         this.x += nx * (depth + 0.003);
         this.z += nz * (depth + 0.003);
@@ -361,7 +373,9 @@ export class DriftPhysics {
           }
         }
       }
-      if (!touched) break;
+      if (!touched) {
+        break;
+      }
     }
   }
   snapshot() {

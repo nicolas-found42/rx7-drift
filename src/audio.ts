@@ -39,22 +39,20 @@ declare global {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const finite = (v: number, fallback = 0) => (Number.isFinite(v) ? v : fallback);
 
-function buildGraph(ctx: AudioContext) {
-  // Populate the graph in connection order before exposing it to GarageAudio.
-  const graph = { context: ctx } as AudioGraph;
+function buildGraph(ctx: AudioContext): AudioGraph {
   const gain = (value: number) => {
     const g = ctx.createGain();
     g.gain.value = value;
     return g;
   };
-  const filter = (type: BiquadFilterType, frequency: number, q?: number) => {
+  const filter = (type: BiquadFilterType, frequency: number, q: number) => {
     const f = ctx.createBiquadFilter();
     f.type = type;
     f.frequency.value = frequency;
-    f.Q.value = q === undefined ? 0.707 : q;
+    f.Q.value = q;
     return f;
   };
-  graph.master = gain(0);
+  const master = gain(0);
   const bus = gain(0.9);
   const compressor = ctx.createDynamicsCompressor();
   compressor.threshold.value = -19;
@@ -63,14 +61,14 @@ function buildGraph(ctx: AudioContext) {
   compressor.attack.value = 0.008;
   compressor.release.value = 0.22;
   bus.connect(compressor);
-  compressor.connect(graph.master);
-  graph.master.connect(ctx.destination);
+  compressor.connect(master);
+  master.connect(ctx.destination);
 
   // Seeded noise avoids network requests and makes the source repeatable.
-  let seed = 723981;
+  let seed = 723_981;
   const random = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
+    seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+    return seed / 4_294_967_296;
   };
   const noiseBuffer = ctx.createBuffer(
     1,
@@ -93,8 +91,11 @@ function buildGraph(ctx: AudioContext) {
   };
   const osc = (type: OscillatorType, frequency: number, dest: AudioNode, wave?: PeriodicWave) => {
     const source = ctx.createOscillator();
-    if (wave) source.setPeriodicWave(wave);
-    else source.type = type;
+    if (wave) {
+      source.setPeriodicWave(wave);
+    } else {
+      source.type = type;
+    }
     source.frequency.value = frequency;
     source.connect(dest);
     source.start();
@@ -105,64 +106,65 @@ function buildGraph(ctx: AudioContext) {
   // An intentionally soft harmonic series keeps it raspy without a piercing sawtooth.
   const real = new Float32Array(20),
     imag = new Float32Array(20);
-  for (let k = 1; k < 20; k++)
+  for (let k = 1; k < 20; k++) {
     imag[k] =
       (Math.exp(-k * 0.11) / Math.pow(k, 0.85)) * (k % 3 === 0 ? 0.6 : 1);
+  }
   const rotaryWave = ctx.createPeriodicWave(real, imag);
-  graph.engineGain = gain(0);
-  graph.engineLow = filter("lowpass", 1200, 0.5);
+  const engineGain = gain(0);
+  const engineLow = filter("lowpass", 1200, 0.5);
   const engineHigh = filter("highpass", 43, 0.7);
-  graph.engineGain.connect(graph.engineLow);
-  graph.engineLow.connect(engineHigh);
+  engineGain.connect(engineLow);
+  engineLow.connect(engineHigh);
   engineHigh.connect(bus);
   const exhaustMix = gain(0.78);
-  exhaustMix.connect(graph.engineGain);
-  graph.exhaust = osc("sine", 32, exhaustMix, rotaryWave);
+  exhaustMix.connect(engineGain);
+  const exhaust = osc("sine", 32, exhaustMix, rotaryWave);
   const bodyMix = gain(0.32);
-  bodyMix.connect(graph.engineGain);
-  graph.bodyTone = osc("triangle", 16, bodyMix);
+  bodyMix.connect(engineGain);
+  const bodyTone = osc("triangle", 16, bodyMix);
   const harmonicMix = gain(0.16);
-  harmonicMix.connect(graph.engineGain);
-  graph.harmonic = osc("sine", 96, harmonicMix);
-  graph.burbleDepth = gain(0.009);
-  graph.burble = osc("sine", 10.5, graph.burbleDepth);
-  graph.burbleDepth.connect(graph.engineGain.gain);
+  harmonicMix.connect(engineGain);
+  const harmonic = osc("sine", 96, harmonicMix);
+  const burbleDepth = gain(0.009);
+  const burble = osc("sine", 10.5, burbleDepth);
+  burbleDepth.connect(engineGain.gain);
 
-  graph.raspGain = gain(0);
-  graph.raspFilter = filter("bandpass", 650, 0.55);
-  noise(graph.raspFilter);
-  graph.raspFilter.connect(graph.raspGain);
-  graph.raspGain.connect(bus);
-  graph.whineGain = gain(0);
-  graph.whine = osc("sine", 180, graph.whineGain);
-  graph.whineGain.connect(bus);
+  const raspGain = gain(0);
+  const raspFilter = filter("bandpass", 650, 0.55);
+  noise(raspFilter);
+  raspFilter.connect(raspGain);
+  raspGain.connect(bus);
+  const whineGain = gain(0);
+  const whine = osc("sine", 180, whineGain);
+  whineGain.connect(bus);
 
   // Rubber scrub is wideband; a restrained pair of partials adds the pitch of a slide.
-  graph.tireGain = gain(0);
-  graph.tireFilter = filter("bandpass", 1100, 0.8);
-  noise(graph.tireFilter);
-  graph.tireFilter.connect(graph.tireGain);
-  graph.tireGain.connect(bus);
-  graph.squealGain = gain(0);
-  graph.squealA = osc("sine", 880, graph.squealGain);
+  const tireGain = gain(0);
+  const tireFilter = filter("bandpass", 1100, 0.8);
+  noise(tireFilter);
+  tireFilter.connect(tireGain);
+  tireGain.connect(bus);
+  const squealGain = gain(0);
+  const squealA = osc("sine", 880, squealGain);
   const squealBMix = gain(0.36);
-  squealBMix.connect(graph.squealGain);
-  graph.squealB = osc("sine", 1150, squealBMix);
-  graph.squealGain.connect(bus);
-  graph.rollGain = gain(0);
+  squealBMix.connect(squealGain);
+  const squealB = osc("sine", 1150, squealBMix);
+  squealGain.connect(bus);
+  const rollGain = gain(0);
   const rollFilter = filter("lowpass", 260, 0.6);
   noise(rollFilter);
-  rollFilter.connect(graph.rollGain);
-  graph.rollGain.connect(bus);
+  rollFilter.connect(rollGain);
+  rollGain.connect(bus);
 
-  graph.hitGain = gain(0);
+  const hitGain = gain(0);
   const hitLow = filter("lowpass", 900, 0.55);
   noise(hitLow);
-  hitLow.connect(graph.hitGain);
-  graph.hitGain.connect(bus);
-  graph.thudGain = gain(0);
-  graph.thud = osc("sine", 68, graph.thudGain);
-  graph.thudGain.connect(bus);
+  hitLow.connect(hitGain);
+  hitGain.connect(bus);
+  const thudGain = gain(0);
+  const thud = osc("sine", 68, thudGain);
+  thudGain.connect(bus);
 
   // Short, dark room impulse with early concrete reflections; no runaway feedback.
   const room = ctx.createConvolver();
@@ -192,7 +194,30 @@ function buildGraph(ctx: AudioContext) {
   bus.connect(room);
   room.connect(wet);
   wet.connect(compressor);
-  return graph;
+  return {
+    context: ctx,
+    master,
+    engineGain,
+    engineLow,
+    exhaust,
+    bodyTone,
+    harmonic,
+    burbleDepth,
+    burble,
+    raspGain,
+    raspFilter,
+    whineGain,
+    whine,
+    tireGain,
+    tireFilter,
+    squealGain,
+    squealA,
+    squealB,
+    rollGain,
+    hitGain,
+    thudGain,
+    thud,
+  };
 }
 
 export class GarageAudio {
@@ -219,7 +244,9 @@ export class GarageAudio {
 
   async start() {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return false;
+    if (!AudioContext) {
+      return false;
+    }
     try {
       if (!this.graph) {
         const context = new AudioContext({ latencyHint: "interactive" });
@@ -231,18 +258,21 @@ export class GarageAudio {
         }
       }
       const { context } = this.graph;
-      if (context.state === "suspended") await context.resume();
+      if (context.state === "suspended") {
+        await context.resume();
+      }
       this.applyMaster();
       return context.state === "running";
-    } catch (error) {
-      console.warn("Garage audio could not start:", (error as Error).message);
+    } catch {
       return false;
     }
   }
 
   applyMaster() {
     const graph = this.graph;
-    if (!graph || graph.context.state !== "running") return;
+    if (!graph || graph.context.state !== "running") {
+      return;
+    }
     const time = graph.context.currentTime;
     const gain = graph.master.gain;
     gain.cancelScheduledValues(time);
@@ -259,7 +289,9 @@ export class GarageAudio {
   }
 
   setPaused(paused: boolean) {
-    if (this.paused === paused) return;
+    if (this.paused === paused) {
+      return;
+    }
     this.paused = paused;
     this.applyMaster();
   }
@@ -268,7 +300,9 @@ export class GarageAudio {
     dt = clamp(dt, 0, 0.1);
     this.elapsed += dt;
     const graph = this.graph;
-    if (this.paused || !graph || graph.context.state !== "running") return;
+    if (this.paused || !graph || graph.context.state !== "running") {
+      return;
+    }
     const now = graph.context.currentTime;
     const set = (param: AudioParam, target: number, smoothing = 0.045) =>
       param.setTargetAtTime(target, now, smoothing);
@@ -280,8 +314,9 @@ export class GarageAudio {
     const rev = (this.rpm - 800) / 8200;
     const hz = this.rpm / 30;
     const gear = finite(state.gear);
-    if (gear !== this.lastGear && this.lastGear > 0 && gear > 0)
+    if (gear !== this.lastGear && this.lastGear > 0 && gear > 0) {
       this.shiftDip = 0.1;
+    }
     this.lastGear = gear;
     this.shiftDip = Math.max(0, this.shiftDip - dt);
     const dip = this.shiftDip > 0 ? 0.68 : 1;

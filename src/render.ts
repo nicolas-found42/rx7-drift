@@ -40,6 +40,7 @@ export function createRenderPass(
       0,
       1,
     );
+  const resolution = new THREE.Vector2(640, 400);
   const mirrorMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -47,7 +48,7 @@ export function createRenderPass(
       tReflection: { value: reflectionTarget.texture },
       tMatrix: { value: textureMatrix },
       eye: { value: camera.position },
-      resolution: { value: new THREE.Vector2(640, 400) },
+      resolution: { value: resolution },
     },
     vertexShader: `uniform mat4 tMatrix; varying vec4 vProj; varying vec3 vWorld; void main(){ vec4 w=modelMatrix*vec4(position,1.); vWorld=w.xyz; vProj=tMatrix*w; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `uniform sampler2D tReflection; uniform vec3 eye; uniform vec2 resolution; varying vec4 vProj; varying vec3 vWorld; void main(){ vec2 uv=vProj.xy/vProj.w; vec2 d=1.6/resolution; vec3 col=texture2D(tReflection,uv).rgb*.32; col+=texture2D(tReflection,uv+d).rgb*.17; col+=texture2D(tReflection,uv-d).rgb*.17; col+=texture2D(tReflection,uv+vec2(-d.x,d.y)).rgb*.17; col+=texture2D(tReflection,uv+vec2(d.x,-d.y)).rgb*.17; float f=pow(1.-clamp(normalize(eye-vWorld).y,0.,1.),3.); gl_FragColor=vec4(col,.055+f*.16);\n#include <tonemapping_fragment>\n#include <colorspace_fragment> }`,
@@ -62,8 +63,10 @@ export function createRenderPass(
   camera.layers.enable(MAIN_VIEW);
   mirror.layers.set(MAIN_VIEW);
 
-  function hideInReflection(...meshes: Object3D[]) {
-    for (const mesh of meshes) mesh.layers.set(MAIN_VIEW);
+  function hideInReflection(...meshes: Array<Object3D>) {
+    for (const mesh of meshes) {
+      mesh.layers.set(MAIN_VIEW);
+    }
   }
   function render() {
     renderer.shadowMap.needsUpdate = true;
@@ -100,7 +103,7 @@ export function createRenderPass(
     const rw = Math.min(768, Math.max(240, Math.floor(width * 0.48)));
     const rh = Math.min(480, Math.max(200, Math.floor(height * 0.48)));
     reflectionTarget.setSize(rw, rh);
-    mirrorMat.uniforms.resolution.value.set(rw, rh);
+    resolution.set(rw, rh);
   }
 
   return { hideInReflection, render, resize };
