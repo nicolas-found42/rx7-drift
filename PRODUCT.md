@@ -8,15 +8,15 @@ web
 
 ## Users
 
-After Hours serves first-time players learning to control a drift and returning drift-game players trying to beat their personal best. Banking a first clean drift is the first milestone for both groups.
+First-time players learning to control a drift and returning players trying to beat their personal best.
 
 ## Product Purpose
 
-After Hours is a 3D browser drifting game. Players learn to start a slide, catch it with countersteer, and regain control on the exit. Once they can repeat a clean drift, they can chain slides and improve their free-session score.
+After Hours is a 3D browser drifting game. Players learn to start a slide, catch it with countersteer, and regain control on the exit. They can then chain slides to improve their free-session score.
 
 ## Positioning
 
-The scoring loop rewards the full maneuver. A slide builds pending points, and a controlled forward exit banks them. Contact or loss of control clears pending points. Points already banked survive contact.
+A slide builds pending points. A controlled forward exit banks them. Contact or loss of control clears pending points. Banked points survive contact.
 
 ## Operating Context
 
@@ -32,7 +32,7 @@ The scoring loop rewards the full maneuver. A slide builds pending points, and a
 
 ## Brand Commitments
 
-The current title is After Hours. The game presents itself as an independent fan-made tribute. The red Mazda RX-7 FD3S and Shuto Parking garage are the current car and setting. Future car and setting choices are open.
+After Hours is an independent fan-made tribute featuring a red Mazda RX-7 FD3S in the Shuto Parking garage. Future car and setting choices are open.
 
 ## Evidence on Hand
 
