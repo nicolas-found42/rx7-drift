@@ -88,6 +88,11 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
     smokePos = new Float32Array(smokeCount * 3),
     smokeAlpha = new Float32Array(smokeCount),
     smokeSize = new Float32Array(smokeCount),
+    smokeAttributes = [
+      new THREE.BufferAttribute(smokePos, 3),
+      new THREE.BufferAttribute(smokeAlpha, 1),
+      new THREE.BufferAttribute(smokeSize, 1),
+    ],
     smokeData: Array<SmokeParticle> = [];
   for (let i = 0; i < smokeCount; i++) {
     smokeData.push({
@@ -100,23 +105,31 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       size: 0,
     });
   }
-  smokeGeo.setAttribute("position", new THREE.BufferAttribute(smokePos, 3));
-  smokeGeo.setAttribute("aAlpha", new THREE.BufferAttribute(smokeAlpha, 1));
-  smokeGeo.setAttribute("aSize", new THREE.BufferAttribute(smokeSize, 1));
+  for (const [i, name] of ["position", "aAlpha", "aSize"].entries()) {
+    smokeGeo.setAttribute(name, smokeAttributes[i].setUsage(THREE.DynamicDrawUsage));
+  }
+  smokeGeo.setDrawRange(0, 0);
   const smokeMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     blending: THREE.NormalBlending,
-    uniforms: { uScale: { value: innerHeight } },
-    vertexShader: `attribute float aAlpha;attribute float aSize;uniform float uScale;varying float vAlpha;void main(){vAlpha=aAlpha;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(aSize*uScale/-p.z,1.,240.);}`,
+    uniforms: { uScale: { value: 1 }, uPixelRatio: { value: 1 } },
+    vertexShader: `attribute float aAlpha;attribute float aSize;uniform float uScale;uniform float uPixelRatio;varying float vAlpha;void main(){vAlpha=aAlpha;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(aSize*uScale/-p.z,1.,240.)*uPixelRatio;}`,
     fragmentShader: `varying float vAlpha;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d*d),2.)*vAlpha;gl_FragColor=vec4(.64,.71,.72,a);}`,
   });
   const smoke = new THREE.Points(smokeGeo, smokeMat);
   smoke.name = "Tire smoke";
   smoke.frustumCulled = false;
+  smoke.onBeforeRender = (renderer) => {
+    // The shader computes point size in CSS pixels, but WebGL draws in buffer pixels.
+    const pixelRatio = renderer.getPixelRatio();
+    smokeMat.uniforms.uScale.value = renderer.domElement.height / pixelRatio;
+    smokeMat.uniforms.uPixelRatio.value = pixelRatio;
+  };
   scene.add(smoke);
   let smokeNext = 0,
     smokeEmit = 0,
+    smokeDirty = false,
     seed = initialSeed;
 
   function random() {
@@ -170,8 +183,9 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
     }
     for (let i = 0; i < smokeCount; i++) {
       const p = smokeData[i];
-      p.life = Math.max(0, p.life - dt);
       if (p.life > 0) {
+        smokeDirty = true;
+        p.life = Math.max(0, p.life - dt);
         p.x += p.vx * dt;
         p.z += p.vz * dt;
         p.y += dt * 0.3;
@@ -185,16 +199,29 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       skidGeo.attributes.position.needsUpdate = true;
       skidsDirty = false;
     }
-    for (let i = 0; i < smokeCount; i++) {
-      const p = smokeData[i];
-      smokePos[i * 3] = p.x;
-      smokePos[i * 3 + 1] = p.y;
-      smokePos[i * 3 + 2] = p.z;
-      smokeAlpha[i] = Math.min(1, p.life) * 0.27;
-      smokeSize[i] = p.size;
+    if (!smokeDirty) {
+      return;
     }
-    for (const a of Object.values(smokeGeo.attributes)) {
-      a.needsUpdate = true;
+    smokeDirty = false;
+    let active = 0;
+    for (const p of smokeData) {
+      if (p.life > 0) {
+        smokePos[active * 3] = p.x;
+        smokePos[active * 3 + 1] = p.y;
+        smokePos[active * 3 + 2] = p.z;
+        smokeAlpha[active] = Math.min(1, p.life) * 0.27;
+        smokeSize[active] = p.size;
+        active++;
+      }
+    }
+    smokeAlpha.fill(0, active, smokeGeo.drawRange.count);
+    smokeGeo.setDrawRange(0, active);
+    if (active > 0) {
+      for (const attribute of smokeAttributes) {
+        attribute.clearUpdateRanges();
+        attribute.addUpdateRange(0, active * attribute.itemSize);
+        attribute.needsUpdate = true;
+      }
     }
   }
 
@@ -202,6 +229,9 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
     skidCount = skidIndex = smokeNext = smokeEmit = 0;
     skidGeo.setDrawRange(0, 0);
     lastTire = [null, null];
+    smokeAlpha.fill(0, 0, smokeGeo.drawRange.count);
+    smokeGeo.setDrawRange(0, 0);
+    smokeDirty = false;
     for (const particle of smokeData) {
       particle.life = 0;
     }
@@ -209,9 +239,5 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
     skidSampleDue = false;
   }
 
-  function resize(height: number) {
-    smokeMat.uniforms.uScale.value = height;
-  }
-
-  return { objects: [skidMesh, smoke], reset, resize, step, flush };
+  return { objects: [skidMesh, smoke], reset, step, flush };
 }

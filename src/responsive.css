@@ -15,6 +15,38 @@
   margin: 10px auto 0;
 }
 
+#welcome {
+  max-height: 72dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.modal-card h2 {
+  margin-inline-end: 32px;
+}
+
+.session {
+  max-inline-size: 100%;
+}
+
+.session > div {
+  min-inline-size: 0;
+}
+
+.session .score,
+.session .best {
+  overflow-wrap: anywhere;
+}
+
+#lookControls {
+  --look-top: max(76px, calc(env(safe-area-inset-top) + 48px));
+  top: var(--look-top);
+  max-inline-size: calc(100vw - max(12px, env(safe-area-inset-left)) - max(18px, env(safe-area-inset-right)));
+  max-block-size: calc(100dvh - var(--look-top) - max(12px, env(safe-area-inset-bottom)));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
 .pause-actions {
   display: flex;
   flex-wrap: wrap;
@@ -50,7 +82,7 @@
   cursor: grabbing;
 }
 
-body:has(#modal:not(.hidden)) #hud {
+body:has(#welcome:not(.hidden), #modal:not(.hidden)) #hud {
   display: none;
 }
 
@@ -59,8 +91,20 @@ body:has(#modal:not(.hidden)) #hud {
 }
 
 @media (pointer: coarse), (max-width: 850px) {
+  #hud {
+    --pedal-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+
   #touch {
     display: flex;
+    bottom: var(--pedal-bottom);
+    padding-left: max(21px, env(safe-area-inset-left));
+    padding-right: max(21px, env(safe-area-inset-right));
+  }
+
+  .hud-top {
+    left: max(32px, env(safe-area-inset-left));
+    right: max(32px, env(safe-area-inset-right));
   }
 
   .touch-help {
@@ -72,11 +116,13 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .car-label {
-    bottom: 123px;
+    left: max(32px, env(safe-area-inset-left));
+    bottom: calc(var(--pedal-bottom) + 105px);
   }
 
   #mapBox {
-    bottom: 169px;
+    left: max(32px, env(safe-area-inset-left));
+    bottom: calc(var(--pedal-bottom) + 151px);
     width: 124px;
     height: 153px;
     padding: 8px;
@@ -92,7 +138,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   #dash {
-    bottom: 124px;
+    right: max(32px, env(safe-area-inset-right));
+    bottom: calc(var(--pedal-bottom) + 106px);
     width: 166px;
   }
 
@@ -105,7 +152,24 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .tool {
+    min-width: 44px;
+    height: 44px;
     padding-inline: 10px;
+  }
+
+  .primary,
+  .secondary,
+  .close,
+  .driving-help summary {
+    min-height: 44px;
+  }
+
+  .close {
+    width: 44px;
+  }
+
+  .modal-card h2 {
+    margin-inline-end: 40px;
   }
 
   #welcome {
@@ -116,8 +180,7 @@ body:has(#modal:not(.hidden)) #hud {
 @media (max-width: 720px) {
   .tool {
     flex: none;
-    width: 32px;
-    height: 32px;
+    width: 44px;
     padding: 0;
   }
 
@@ -128,7 +191,9 @@ body:has(#modal:not(.hidden)) #hud {
 
 @media (max-width: 600px), (max-height: 560px) {
   .hud-top {
-    inset: max(14px, env(safe-area-inset-top)) 18px auto;
+    top: max(14px, env(safe-area-inset-top));
+    left: max(18px, env(safe-area-inset-left));
+    right: max(18px, env(safe-area-inset-right));
   }
 
   .score-row {
@@ -136,7 +201,7 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .welcome-title {
-    font-size: 23px;
+    font-size: 28px;
   }
 
   #chain .chain-value {
@@ -149,6 +214,10 @@ body:has(#modal:not(.hidden)) #hud {
 }
 
 @media (max-width: 600px) {
+  #hud {
+    --pedal-bottom: max(19px, env(safe-area-inset-bottom));
+  }
+
   .identity {
     gap: 7px;
   }
@@ -201,8 +270,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .car-label {
-    left: 18px;
-    bottom: 130px;
+    left: max(18px, env(safe-area-inset-left));
+    bottom: calc(var(--pedal-bottom) + 111px);
   }
 
   .car-name {
@@ -214,8 +283,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   #mapBox {
-    left: 18px;
-    bottom: 178px;
+    left: max(18px, env(safe-area-inset-left));
+    bottom: calc(var(--pedal-bottom) + 159px);
     width: 104px;
     height: 135px;
   }
@@ -226,8 +295,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   #dash {
-    right: 14px;
-    bottom: 122px;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: calc(var(--pedal-bottom) + 103px);
     width: 150px;
     gap: 7px;
     padding: 8px 9px;
@@ -242,8 +311,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   #touch {
-    padding-inline: 14px;
-    bottom: max(19px, env(safe-area-inset-bottom));
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
   }
 
   .touch-set {
@@ -294,7 +363,8 @@ body:has(#modal:not(.hidden)) #hud {
 
 @media (max-width: 380px) {
   .hud-top {
-    inset-inline: 12px;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
   }
 
   .top {
@@ -315,12 +385,26 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .location {
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0;
   }
 
-  .tool {
-    width: 26px;
+  .car-label {
+    display: none;
+  }
+
+  #mapBox {
+    bottom: calc(var(--pedal-bottom) + 103px);
+  }
+}
+
+@media (max-width: 445px) and (min-height: 521px) {
+  .tools {
+    margin-inline-start: auto;
+  }
+
+  #lookControls {
+    --look-top: calc(max(14px, env(safe-area-inset-top)) + 100px);
   }
 }
 
@@ -331,7 +415,6 @@ body:has(#modal:not(.hidden)) #hud {
 }
 
 @media (max-height: 420px) {
-  body:has(#welcome:not(.hidden)) #hud,
   .car-label,
   .garage-label {
     display: none;
@@ -340,14 +423,8 @@ body:has(#modal:not(.hidden)) #hud {
   #welcome {
     top: 50%;
     transform: translate(-50%, -50%);
-    max-height: calc(100dvh - 20px);
-    overflow: auto;
-    overscroll-behavior: contain;
+    max-height: calc(100dvh - 2 * max(10px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
     padding: 15px 20px;
-  }
-
-  #welcome .caption {
-    margin-bottom: 6px;
   }
 
   #welcome .welcome-copy {
@@ -367,11 +444,11 @@ body:has(#modal:not(.hidden)) #hud {
 @media (max-height: 420px) and (max-width: 850px),
   (max-height: 420px) and (pointer: coarse) {
   #dash {
-    bottom: 104px;
+    bottom: calc(var(--pedal-bottom) + 86px);
   }
 }
 
-@media (max-width: 600px) and (max-height: 420px),
+@media (max-width: 600px) and (max-height: 520px),
   (max-width: 850px) and (max-height: 300px) {
   .hud-top {
     top: max(6px, env(safe-area-inset-top));
@@ -379,7 +456,8 @@ body:has(#modal:not(.hidden)) #hud {
 
   .score-row {
     margin-top: 4px;
-    padding-inline-end: 112px;
+    min-height: 52px;
+    padding-inline-end: 118px;
   }
 
   .session {
@@ -399,8 +477,8 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   #dash {
-    top: calc(max(6px, env(safe-area-inset-top)) + 34px);
-    right: 14px;
+    top: calc(max(6px, env(safe-area-inset-top)) + 48px);
+    right: max(14px, env(safe-area-inset-right));
     bottom: auto;
     width: 112px;
     gap: 3px;
@@ -436,7 +514,7 @@ body:has(#modal:not(.hidden)) #hud {
 
   #dash .unit,
   #dash .slip {
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.02em;
   }
 
@@ -472,9 +550,40 @@ body:has(#modal:not(.hidden)) #hud {
   .chain-bar {
     grid-column: 1 / -1;
   }
+
+  .feedback:where(:has(#chain:not([hidden])):has(#toast:not(:empty), #audioStatus:not(:empty))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+
+    #lessonStatus {
+      grid-column: 1 / -1;
+    }
+
+    #chain {
+      grid-row: 2;
+      grid-template-columns: minmax(0, 1fr) auto;
+      min-width: 0;
+    }
+
+    .chain-bar {
+      width: min(136px, 100%);
+    }
+
+    #toast,
+    #audioStatus {
+      grid-column: 2;
+      min-width: 0;
+      padding-inline: 6px;
+      letter-spacing: 0;
+    }
+  }
 }
 
-@media (max-width: 380px) and (max-height: 420px) {
+@media (max-width: 380px) and (max-height: 520px) {
+  .identity > :not(.logo) {
+    display: none;
+  }
+
   .session {
     display: grid;
   }
@@ -486,25 +595,36 @@ body:has(#modal:not(.hidden)) #hud {
   }
 
   .session .eyebrow {
-    min-width: 88px;
-    font-size: 10px;
+    min-width: 98px;
+    font-size: 11px;
     letter-spacing: 0.3px;
     white-space: nowrap;
   }
 }
 
+@media (min-width: 381px) and (max-width: 445px) and (max-height: 520px) {
+  .identity .logo,
+  .identity .location {
+    display: none;
+  }
+
+  .identity .brand {
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+}
+
 @media (max-width: 850px) and (max-height: 300px) {
+  #hud {
+    --pedal-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
   #welcome {
     padding: 12px 15px;
   }
 
-  #welcome .caption {
-    display: none;
-  }
-
   #welcome .welcome-title {
-    font-size: 21px;
-    line-height: 1.1;
+    font-size: 24px;
     margin-bottom: 6px;
   }
 
@@ -514,10 +634,6 @@ body:has(#modal:not(.hidden)) #hud {
 
   #welcome .secondary {
     margin-top: 7px;
-  }
-
-  #touch {
-    bottom: max(10px, env(safe-area-inset-bottom));
   }
 
   .touch-button,

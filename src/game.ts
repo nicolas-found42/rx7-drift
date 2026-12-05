@@ -88,13 +88,14 @@ const view = $("view", "canvas"),
   welcome = $("welcome"),
   restartDialog = $("restartDialog", "dialog"),
   lookControls: LookControls = $("lookControls");
-const background = [document.querySelector<HTMLElement>(".tools"), $("touch"), view];
+const hudLayer = $("hud"),
+  lookButton = $("look", "button");
 let garageFailed = false;
 function fail(title: string, message: string) {
   garageFailed = true;
   restartDialog.close();
   lookControls.hidePopover?.();
-  for (const area of [view, $("hud"), welcome, modal]) {
+  for (const area of [view, hudLayer, welcome, modal]) {
     area.inert = true;
   }
   $("errorTitle").textContent = title;
@@ -140,6 +141,13 @@ try {
     pedalKeys = new Map<string, HTMLElement>(),
     pedalToggles = new Set<HTMLElement>();
   const pedals = [...document.querySelectorAll<HTMLElement>("[data-control]")];
+  const letterShortcuts = $("letterShortcuts", "input");
+  const shortcutButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-letter-key]"),
+    (button) => ({ button, title: button.title, letter: button.dataset.letterKey }),
+  );
+  const drivingInstructions = $("drivingInstructions");
+  const baseInstructions = drivingInstructions.textContent?.trim() ?? "";
   const driveKeys = new Set([
     "KeyW",
     "ArrowUp",
@@ -175,10 +183,37 @@ try {
     const storedBest = Number(localStorage.getItem("after-hours-best-v1"));
     best = Number.isSafeInteger(storedBest) && storedBest > 0 ? storedBest : 0;
     muted = localStorage.getItem("after-hours-muted-v1") === "1";
+    letterShortcuts.checked = localStorage.getItem("after-hours-letter-shortcuts-v1") !== "0";
   } catch {
     // Keep the default settings when storage is unavailable.
   }
   sound.setMuted(muted);
+
+  function updateLetterShortcuts() {
+    const enabled = letterShortcuts.checked;
+    document.body.classList.toggle("letter-shortcuts-off", !enabled);
+    drivingInstructions.textContent = enabled
+      ? `${baseInstructions} W, A, S and D also work.`
+      : baseInstructions;
+    for (const { button, title, letter } of shortcutButtons) {
+      if (enabled && letter) {
+        button.title = `${title} (${letter})`;
+        button.setAttribute("aria-keyshortcuts", letter);
+      } else {
+        button.title = title;
+        button.removeAttribute("aria-keyshortcuts");
+      }
+    }
+  }
+  updateLetterShortcuts();
+  letterShortcuts.addEventListener("change", () => {
+    updateLetterShortcuts();
+    try {
+      localStorage.setItem("after-hours-letter-shortcuts-v1", letterShortcuts.checked ? "1" : "0");
+    } catch {
+      // The current setting still applies for this session.
+    }
+  });
 
   function clearInput() {
     keys.clear();
@@ -190,10 +225,12 @@ try {
       updatePedal(button);
     }
   }
-  function toast(text: string, seconds = 2) {
-    $("toast").textContent = text;
+  function toast(text: string, seconds = 2, hint = false) {
+    const notification = $("toast");
+    notification.toggleAttribute("data-hint", hint);
+    notification.textContent = text;
     toastUntil = performance.now() + seconds * 1000;
-    $("toast").style.opacity = "1";
+    notification.style.opacity = "1";
   }
   function muteUI() {
     $("mute").setAttribute("aria-pressed", String(!muted));
@@ -244,13 +281,9 @@ try {
     practicePaint.visible = mode === "practice";
     welcome.classList.toggle("hidden", running || paused);
     modal.classList.toggle("hidden", !paused);
-    for (const area of background) {
-      if (area) {
-        area.inert = paused || !running;
-      }
-    }
+    hudLayer.inert = view.inert = paused || !running;
     const canOrbit = running && !paused && cameraMode !== 2;
-    $("look", "button").disabled = cameraMode === 2;
+    lookButton.disabled = cameraMode === 2;
     if (!canOrbit) {
       lookControls.hidePopover?.();
     }
@@ -261,7 +294,6 @@ try {
       object.visible = false;
     }
     run = runs[next] ??= createRun();
-    run.effects.resize(innerHeight);
     for (const object of run.effects.objects) {
       object.visible = true;
     }
@@ -269,14 +301,16 @@ try {
     endOrbit(true);
     cameraSnap = true;
     clearToast();
+    $("bankStatus").textContent = "";
     mode = next;
     const practice = mode === "practice";
     document.body.classList.toggle("practice", practice);
     $("lessonStatus").classList.toggle("hidden", !practice);
     $("modeLabel").textContent =
-      practice ? "B2 / PRACTICE CORNER" : "B2 / FREE SESSION";
+      practice ? "B2 / PRACTICE CORNER" : "B2 / FREE RUN";
     $("scoreLabel").textContent = practice ? "PRACTICE SCORE" : "SESSION SCORE";
-    $("switchMode").textContent = practice ? "FREE SESSION" : "PRACTICE CORNER";
+    $("bestLabel").textContent = practice ? "FREE RUN BEST" : "PERSONAL BEST";
+    $("switchMode").textContent = practice ? "FREE RUN" : "PRACTICE CORNER";
     paintLesson();
   }
   function begin(next: Mode = "free") {
@@ -298,9 +332,10 @@ try {
     if (opening && mode === "free") {
       toast(
         matchMedia("(pointer: coarse)").matches
-          ? "TURN IN · TAP E-BRAKE · COUNTERSTEER"
-          : "TURN IN · TAP SPACE · COUNTERSTEER",
+          ? "TURN · TAP E-BRAKE · STEER BACK"
+          : "TURN · TAP SPACE · STEER BACK",
         3.5,
+        true,
       );
     }
   }
@@ -310,7 +345,9 @@ try {
     }
     if (show) {
       const active = document.activeElement;
-      focusBeforePause = isFocusable(active) ? active : null;
+      focusBeforePause = lookControls.contains(active)
+        ? lookButton
+        : isFocusable(active) ? active : null;
     }
     paused = show;
     clearInput();
@@ -326,6 +363,8 @@ try {
       const destination =
         restore &&
         restore !== document.body &&
+        !restore.matches(":disabled") &&
+        restore.getClientRects().length > 0 &&
         !restore.closest("[inert], .hidden")
           ? restore
           : running
@@ -350,6 +389,7 @@ try {
     sceneDirty = hudDirty = true;
     $("chain").hidden = true;
     clearToast();
+    $("bankStatus").textContent = "";
     run.effects.reset();
     clearInput();
     endOrbit(true);
@@ -363,7 +403,7 @@ try {
       pause(false);
     }
     if (mode === "free") {
-      toast("SESSION RESTARTED");
+      toast("RUN RESTARTED");
     }
   }
   function requestRestart() {
@@ -395,9 +435,15 @@ try {
   });
   function cycleCamera() {
     cameraMode = (cameraMode + 1) % 3;
+    const active = document.activeElement;
+    const moveFocus =
+      cameraMode === 2 && (active === lookButton || lookControls.contains(active));
     endOrbit(true);
     cameraSnap = true;
     viewState();
+    if (moveFocus) {
+      $("camera").focus({ preventScroll: true });
+    }
     toast(["CHASE CAMERA", "WIDE CAMERA", "BONNET CAMERA"][cameraMode], 1.5);
   }
   $("start").addEventListener("click", () => begin("free"));
@@ -423,12 +469,19 @@ try {
   }
 
   addEventListener("keydown", (event) => {
-    if (garageFailed || restartDialog.open) {
+    if (
+      garageFailed || restartDialog.open || event.defaultPrevented ||
+      event.altKey || event.ctrlKey || event.metaKey
+    ) {
       return;
     }
     const code = event.code;
     if (code === "Tab" && paused) {
-      const stops: Array<FocusableElement> = [...modal.querySelectorAll<HTMLElement>("button, summary")];
+      const stops: Array<FocusableElement> = [...modal.querySelectorAll<HTMLElement>("button, summary, input")]
+        .filter((element) =>
+          element.getClientRects().length > 0 &&
+          !element.matches(":disabled, details:not([open]) :not(summary)"),
+        );
       const active = document.activeElement;
       const index = isFocusable(active) ? stops.indexOf(active) : -1;
       if (
@@ -451,7 +504,7 @@ try {
     }
     const target = event.target;
     const button = isElement(target)
-      ? target.closest<HTMLElement>("button, a[href], input, select, textarea")
+      ? target.closest<HTMLElement>("button, a[href], input, select, textarea, summary")
       : null;
     if (
       button &&
@@ -470,7 +523,7 @@ try {
       begin();
       return;
     }
-    if (!running || paused) {
+    if (!running || paused || (!letterShortcuts.checked && code.startsWith("Key"))) {
       return;
     }
     if (driveKeys.has(code)) {
@@ -642,15 +695,18 @@ try {
     });
   }
 
+  const handbrakeHint = matchMedia("(pointer: coarse)").matches
+    ? "E-brake"
+    : "Space";
   const lessonCopy: Record<LessonStage, string> = {
-    entry: "Approach the turn-in line at about 30 km/h.",
-    slide: "Turn right into the marked zone and tap the handbrake.",
-    exit: "Countersteer and roll through Grip Exit.",
+    entry: "Cross the TURN IN line at about 30 km/h.",
+    slide: `Turn right in the marked zone and tap ${handbrakeHint}.`,
+    exit: "Steer against the slide. Straighten for GRIP EXIT.",
     complete: "Corner complete. Restart to practice again.",
-    "missed-entry": "Turn-in line missed. Restart to retry.",
-    "missed-slide": "Slide zone missed. Restart to retry.",
-    "missed-exit": "Grip exit missed. Restart to retry.",
-    contact: "Contact. Restart for a clean run.",
+    "missed-entry": "Missed entry. Restart and cross TURN IN.",
+    "missed-slide": `No drift in the zone. Restart and tap ${handbrakeHint}.`,
+    "missed-exit": "No clean exit. Restart and straighten before GRIP EXIT.",
+    contact: "Hit an obstacle. Restart for a clean run.",
   };
   function paintLesson() {
     const element = $("lessonStatus");
@@ -669,10 +725,10 @@ try {
       return;
     }
     $("chainLabel").textContent = displayBank
-      ? "CLEAN EXIT · BANKED"
+      ? "POINTS BANKED"
       : scoring
         ? "SCORING DRIFT"
-        : "RECOVER TO BANK";
+        : "STRAIGHTEN TO BANK";
     $("chainValue").textContent = displayBank
       ? "+" + bank.toLocaleString()
       : Math.floor(points).toLocaleString();
@@ -689,6 +745,9 @@ try {
     if (chain.banked) {
       run.score += chain.banked;
       run.bank = { points: chain.banked, until: now + 1300 };
+      const points = chain.banked === 1 ? "point" : "points";
+      $("bankStatus").textContent =
+        `${chain.banked.toLocaleString()} ${points} banked. Score ${run.score.toLocaleString()}.`;
       if (mode === "free" && run.score > best) {
         best = run.score;
         try {
@@ -714,7 +773,7 @@ try {
       toast(
         chain.event === "too-short"
           ? "SLIDE TOO SHORT"
-          : "EXIT UNSETTLED · CHAIN LOST",
+          : "NO CLEAN EXIT · CHAIN LOST",
         1.4,
       );
     }
@@ -770,6 +829,14 @@ try {
   }
   function updateVisuals(dt: number) {
     const { physics, wheelAngle } = run;
+    const casterMoved =
+      car.group.position.x !== physics.x ||
+      car.group.position.z !== physics.z ||
+      car.group.rotation.y !== physics.heading ||
+      car.body.rotation.z !== physics.roll ||
+      car.body.rotation.x !== physics.pitch ||
+      car.frontWheels[0].rotation.y !== physics.steering ||
+      car.wheels[0].rotation.x !== wheelAngle;
     car.group.position.set(physics.x, 0, physics.z);
     car.group.rotation.y = physics.heading;
     car.body.rotation.z = physics.roll;
@@ -845,6 +912,7 @@ try {
       snapZ = Math.round(physics.z * 32) / 32;
     sun.position.set(snapX - 14, 24, snapZ - 10);
     sun.target.position.set(snapX, 0, snapZ);
+    return casterMoved;
   }
   const mg = require2DContext($("map", "canvas"));
   function drawMap() {
@@ -855,12 +923,12 @@ try {
     // World +Z points toward the top of the map. Use one projection for the
     // course, obstacles and the moving car.
     mg.scale(-2.6, -2.6);
-    mg.strokeStyle = "#a3b3b155";
-    mg.lineWidth = 0.7;
+    mg.strokeStyle = "#a3b3b1a6";
+    mg.lineWidth = 0.9;
     mg.strokeRect(-WIDTH / 2, -LENGTH / 2, WIDTH, LENGTH);
-    mg.fillStyle = "#91a4a526";
+    mg.fillStyle = "#91a4a546";
     mg.fillRect(-5.5, -14.7, 11, 29.4);
-    mg.strokeStyle = "#bac7b94d";
+    mg.strokeStyle = "#bac7b988";
     mg.setLineDash([1.8, 2.3]);
     mg.beginPath();
     mg.moveTo(-16, -31);
@@ -890,7 +958,7 @@ try {
       mg.stroke();
       mg.setLineDash([]);
     }
-    mg.fillStyle = "#bdc6bf99";
+    mg.fillStyle = "#bdc6bfc0";
     for (const o of obstacles) {
       if (o.type === "column") {
         mg.fillRect(o.x - 0.9, o.z - 0.9, 1.8, 1.8);
@@ -1001,9 +1069,9 @@ try {
     }
     hud(dt, now);
     if (driving || sceneDirty) {
-      updateVisuals(driving ? dt : 0);
+      const casterMoved = updateVisuals(driving ? dt : 0);
       run.effects.flush();
-      reflection.render();
+      reflection.render(casterMoved);
       sceneDirty = false;
     }
   }
@@ -1011,12 +1079,10 @@ try {
     if (garageFailed) {
       return;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
-    renderer.setSize(innerWidth, innerHeight, false);
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, Math.min(devicePixelRatio, 1.6));
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     reflection.resize(innerWidth, innerHeight);
-    run.effects.resize(innerHeight);
     sceneDirty = hudDirty = true;
     cameraSnap = true;
   }
@@ -1031,7 +1097,7 @@ try {
     pause(true);
     fail(
       "Graphics were interrupted.",
-      "Reload to reopen the garage. Your saved personal best will still be available.",
+      "Reload to reopen the garage. The current run will end.",
     );
   });
   // Regression probes use the same keyboard and animation loop as the game.

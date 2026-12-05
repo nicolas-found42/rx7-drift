@@ -40,8 +40,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     powerPreference: "high-performance",
     alpha: false,
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
-  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.setDrawingBufferSize(innerWidth, innerHeight, Math.min(devicePixelRatio, 1.6));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;

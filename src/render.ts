@@ -68,8 +68,8 @@ export function createRenderPass(
       mesh.layers.set(MAIN_VIEW);
     }
   }
-  function render() {
-    renderer.shadowMap.needsUpdate = true;
+  function render(casterMoved: boolean) {
+    renderer.shadowMap.needsUpdate ||= casterMoved;
     camera.updateMatrixWorld();
     mirrorCam.position.copy(camera.position);
     mirrorCam.position.y = -camera.position.y;
@@ -104,6 +104,7 @@ export function createRenderPass(
     const rh = Math.min(480, Math.max(200, Math.floor(height * 0.48)));
     reflectionTarget.setSize(rw, rh);
     resolution.set(rw, rh);
+    renderer.shadowMap.needsUpdate = true;
   }
 
   return { hideInReflection, render, resize };

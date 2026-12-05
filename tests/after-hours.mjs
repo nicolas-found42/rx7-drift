@@ -200,6 +200,10 @@ async function browserCases(browser, fresh) {
   assert.equal(bank.physics.collisions,0);
   assert(bank.sessionScore>0);
   assert.equal(bank.sessionScore,bank.best);
+  const bankStatus = page.locator('#bankStatus');
+  assert.equal(await bankStatus.getAttribute('role'),'status');
+  const points = bank.sessionScore === 1 ? 'point' : 'points';
+  assert.equal(await bankStatus.textContent(),`${bank.sessionScore} ${points} banked. Score ${bank.sessionScore}.`);
   report('public keyboard bank', {score:bank.sessionScore,hits:bank.physics.collisions,slip:bank.physics.slipAngle});
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#resume').evaluate(el => el === document.activeElement),true);
@@ -259,6 +263,7 @@ async function browserCases(browser, fresh) {
 
   const sim = await open(browser,target,{},true);
   await sim.locator('#practiceStart').click();
+  assert.equal(await sim.locator('#bestLabel').textContent(),'FREE RUN BEST');
   const route = await sim.evaluate(() => {
     const garage = window.__garage;
     const ctx = document.querySelector('#map').getContext('2d');
@@ -308,6 +313,7 @@ async function browserCases(browser, fresh) {
   report('practice minimap draws the car toward entry, slide, then exit', route);
   const grip = await play(sim,[[510,1,0]]);
   assert.equal(grip.lesson,'missed-slide');
+  assert.match(await sim.locator('#lessonStatus').textContent(),/tap Space/);
   assert.equal(grip.sessionScore,0);
   await sim.keyboard.press('r');
   const before = await play(sim,approach);
@@ -328,6 +334,7 @@ async function browserCases(browser, fresh) {
   await sim.keyboard.press('Escape');
   await sim.locator('#switchMode').click();
   assert.equal((await state(sim)).sessionScore,0);
+  assert.equal(await sim.locator('#bestLabel').textContent(),'PERSONAL BEST');
   await play(sim,[[48,1,0]]);
   const freeRun = await state(sim);
   await sim.keyboard.press('Escape');
@@ -406,6 +413,10 @@ async function browserCases(browser, fresh) {
   await touch.waitForFunction(() => window.__garage.state.input.throttle === 1 && window.__garage.state.input.steer === -1);
   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await touch.waitForFunction(() => window.__garage.state.input.throttle === 0 && window.__garage.state.input.steer === 0);
+  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[boxCenter(gas),boxCenter(right)]});
+  await touch.waitForFunction(() => window.__garage.state.input.throttle === 1 && window.__garage.state.input.steer === -1);
+  await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+  await touch.waitForFunction(() => window.__garage.state.input.throttle === 0 && window.__garage.state.input.steer === 0);
   assert.equal(await touch.locator('.garage-label').isVisible(),false);
   const gasPedal = touch.getByRole('button',{name:'Gas',exact:true});
   await gasPedal.focus();
@@ -428,7 +439,7 @@ async function browserCases(browser, fresh) {
   assert.equal((await state(touch)).orbitYaw,-Math.PI/4);
   await touch.getByRole('button',{name:'Center view',exact:true}).tap();
   assert.equal((await state(touch)).orbitYaw,0);
-  report('320px touch chord and uncluttered score', {steerCenter:boxCenter(right),gap:hand.x-(right.x+right.width)});
+  report('320px touch chord releases both controls on lift and cancellation', {steerCenter:boxCenter(right),gap:hand.x-(right.x+right.width)});
   await touch.close();
 
   for (const [width,height] of [[320,240],[568,320]]) {
@@ -437,6 +448,8 @@ async function browserCases(browser, fresh) {
     const active = await play(compact,approach);
     assert(active.chain > 0);
     assert.equal(active.lesson,'exit');
+    await compact.keyboard.press('c');
+    assert.equal(await compact.locator('#toast').textContent(),'WIDE CAMERA');
     const boxes = await compact.evaluate(() => {
       const hudSelectors = {
         session: '.session',
@@ -445,6 +458,7 @@ async function browserCases(browser, fresh) {
         slip: '#dash .slip',
         lesson: '#lessonStatus',
         chain: '#chain',
+        toast: '#toast',
       };
       const hud = Object.fromEntries(Object.entries(hudSelectors).map(([name, selector]) => [
         name, document.querySelector(selector).getBoundingClientRect().toJSON(),
@@ -455,12 +469,13 @@ async function browserCases(browser, fresh) {
         toolButtons: Array.from(document.querySelectorAll('.tool'), el => el.getBoundingClientRect().toJSON()),
       };
     });
-    assert(!boxes.controls.some(button => [boxes.lesson,boxes.chain,boxes.dash].some(hud => intersects(button,hud))));
+    assert(!boxes.controls.some(button => [boxes.lesson,boxes.chain,boxes.toast,boxes.dash].some(hud => intersects(button,hud))));
+    assert(!intersects(boxes.chain,boxes.toast));
     assert(!intersects(boxes.session,boxes.dash));
     assert(!intersects(boxes.session,boxes.lesson));
     assert(!intersects(boxes.dash,boxes.lesson));
     assert(!intersects(boxes.speedUnit,boxes.slip));
-    assert(boxes.toolButtons.every(b => b.width >= 24 && b.height >= 24));
+    assert([...boxes.toolButtons,...boxes.controls].every(b => b.width >= 44 && b.height >= 44));
     await compact.locator('#help').tap();
     await compact.locator('#resume').tap();
     assert.equal((await state(compact)).paused,false);
@@ -470,10 +485,28 @@ async function browserCases(browser, fresh) {
 
   const camera = await open(browser,target);
   await camera.locator('#start').click();
+  await camera.keyboard.press('Control+c');
+  assert.equal((await state(camera)).cameraMode,0);
+  await camera.keyboard.press('Alt+c');
+  assert.equal((await state(camera)).cameraMode,0);
+  await camera.keyboard.press('c');
   await camera.locator('#look').focus();
   await camera.keyboard.press('Enter');
   await camera.keyboard.press('Tab');
   assert.equal(await camera.evaluate(() => document.activeElement.dataset.look),'left');
+  await camera.keyboard.press('c');
+  assert.equal((await state(camera)).cameraMode,2);
+  assert.equal(await camera.locator('#lookControls').isVisible(),false);
+  assert.equal(await camera.evaluate(() => document.activeElement.id),'camera');
+  await camera.keyboard.press('c');
+  await camera.locator('#look').focus();
+  await camera.keyboard.press('Enter');
+  await camera.keyboard.press('Tab');
+  await camera.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await camera.keyboard.press('Escape');
+  assert.equal(await camera.evaluate(() => document.activeElement.id),'look');
+  await camera.keyboard.press('Enter');
+  await camera.keyboard.press('Tab');
   await camera.keyboard.press('Enter');
   assert.equal((await state(camera)).orbitYaw,Math.PI/4);
   await camera.keyboard.press('Escape');
@@ -499,6 +532,56 @@ async function browserCases(browser, fresh) {
   }
   report('chase and wide orbit recenter, bonnet stays fixed', {modes:[0,1,2]});
   await camera.close();
+
+  const keyboardSettings = await open(browser,target,{},true);
+  await keyboardSettings.keyboard.press('Enter');
+  await keyboardSettings.keyboard.press('Escape');
+  const summary = keyboardSettings.locator('.driving-help summary');
+  await summary.focus();
+  await keyboardSettings.keyboard.press('Space');
+  await keyboardSettings.keyboard.press('Tab');
+  const letters = keyboardSettings.getByRole('checkbox',{name:'Enable letter shortcuts'});
+  assert.equal(await letters.evaluate(el => el === document.activeElement),true);
+  await keyboardSettings.keyboard.press('Space');
+  assert.equal(await letters.isChecked(),false);
+  await keyboardSettings.keyboard.press('Tab');
+  assert.equal(await keyboardSettings.evaluate(() => document.activeElement.id),'closeModal');
+  await keyboardSettings.keyboard.press('Shift+Tab');
+  assert.equal(await letters.evaluate(el => el === document.activeElement),true);
+  await keyboardSettings.keyboard.press('Escape');
+  await keyboardSettings.keyboard.press('c');
+  await keyboardSettings.keyboard.press('m');
+  await keyboardSettings.keyboard.press('r');
+  const withLettersOff = await state(keyboardSettings);
+  assert.equal(withLettersOff.cameraMode,0);
+  assert.equal(withLettersOff.muted,false);
+  assert.equal(await keyboardSettings.locator('#restartDialog').isVisible(),false);
+  await keyboardSettings.keyboard.down('w');
+  await keyboardSettings.evaluate(() => window.garageReplay.frame(2));
+  assert.equal((await state(keyboardSettings)).input.throttle,0);
+  await keyboardSettings.keyboard.up('w');
+  await keyboardSettings.keyboard.down('ArrowUp');
+  await keyboardSettings.keyboard.down('Space');
+  await keyboardSettings.evaluate(() => window.garageReplay.frame(2));
+  const { input: alternativeInput } = await state(keyboardSettings);
+  assert.equal(alternativeInput.throttle,1);
+  assert.equal(alternativeInput.handbrake,true);
+  await keyboardSettings.keyboard.up('ArrowUp');
+  await keyboardSettings.keyboard.up('Space');
+  const cameraButton = keyboardSettings.locator('#camera');
+  assert.equal(await cameraButton.getAttribute('aria-keyshortcuts'),null);
+  assert.equal(await cameraButton.getAttribute('title'),'Change camera');
+  assert.equal(await cameraButton.locator('.key').isVisible(),false);
+  await cameraButton.focus();
+  await keyboardSettings.keyboard.press('Enter');
+  assert.equal((await state(keyboardSettings)).cameraMode,1);
+  await keyboardSettings.reload();
+  await keyboardSettings.keyboard.press('Enter');
+  assert.equal(await cameraButton.getAttribute('aria-keyshortcuts'),null);
+  await keyboardSettings.close();
+  report('single-letter shortcuts can be disabled with the keyboard and the preference survives reload', {
+    throttle:alternativeInput.throttle,handbrake:alternativeInput.handbrake,
+  });
 
   const reduced = await open(browser,target,{reducedMotion:'reduce'},true);
   await reduced.locator('#start').click();
@@ -635,6 +718,14 @@ async function coldStartCases(browser) {
   assert.deepEqual(remoteRequests,[]);
   report('unavailable WebGL gives an actionable local error and attempts no network requests', {remoteRequests:0});
   await noWebGL.close();
+
+  const noScripts = await browser.newPage({javaScriptEnabled:false,offline:true,viewport:{width:320,height:240}});
+  await noScripts.goto(pathToFileURL(target).href);
+  await noScripts.getByRole('heading',{name:'JavaScript is off'}).waitFor();
+  assert(await noScripts.getByText(/Enable JavaScript in your browser/).isVisible());
+  assert.equal(await noScripts.getByRole('button').count(),0);
+  await noScripts.close();
+  report('disabled JavaScript shows recovery instructions in place of inactive game controls', {});
 }
 
 async function standaloneCase(browser) {
@@ -689,7 +780,13 @@ async function reviewCases(browser, beforeFile) {
           Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', values))),
         ),
       );
-      return { segments: count / 6, particles: lit.length / 6, skid: skidHash, smoke: smokeHash };
+      return {
+        segments: count / 6,
+        particles: lit.length / 6,
+        submittedParticles: smoke.drawRange.count,
+        skid: skidHash,
+        smoke: smokeHash,
+      };
     });
     const bank = await play(driving,exit,cadence);
     snapshots.push({
@@ -699,6 +796,7 @@ async function reviewCases(browser, beforeFile) {
   }
   assert(snapshots[0].tracks.segments > 0);
   assert(snapshots[0].tracks.particles > 0);
+  assert.equal(snapshots[0].tracks.submittedParticles,snapshots[0].tracks.particles);
   assert.deepEqual(snapshots[1],snapshots[0]);
   assert.deepEqual(snapshots[2],snapshots[0]);
   assert.equal(snapshots[0].lesson,'complete');
@@ -707,9 +805,17 @@ async function reviewCases(browser, beforeFile) {
     ticks:Math.round(snapshots[0].elapsed/tick), segments:snapshots[0].tracks.segments,
     particles:snapshots[0].tracks.particles, score:snapshots[0].score,
   });
+  await confirmRestart(driving);
+  await play(driving,[]);
+  assert.equal(await driving.evaluate(() => {
+    const smoke = window.__garage.scene.children.find(object => object.visible && object.name === 'Tire smoke');
+    return smoke.geometry.drawRange.count;
+  }),0);
   await driving.close();
 
-  const broken = await open(browser,target,{},true,() => {
+  const broken = await open(browser,target,{
+    hasTouch:true,isMobile:true,viewport:{width:320,height:240},
+  },true,() => {
     let fail = true;
     window.AudioContext = class extends AudioContext {
       createOscillator() {
@@ -739,6 +845,28 @@ async function reviewCases(browser, beforeFile) {
   assert(moved.physics.speed > 1);
   assert(await broken.evaluate(() => window.__garage.renderer.info.render.frame) > before);
   assert(Number(await broken.locator('#speed').textContent()) > 0);
+  await broken.evaluate(() => {
+    Object.assign(window.__garage.physics,{x:-37.2,z:19,heading:0,vx:-7,vz:6});
+    window.garageReplay.drive(5);
+  });
+  const feedback = await broken.evaluate(() => {
+    const toast = document.querySelector('#toast');
+    const warning = document.querySelector('#audioStatus');
+    return {
+      alert:toast.textContent,
+      visible:getComputedStyle(toast).visibility,
+      warningWidth:warning.getBoundingClientRect().width,
+      toastBottom:toast.getBoundingClientRect().bottom,
+      pedalTop:Math.min(...Array.from(document.querySelectorAll('[data-control]'),
+        pedal => pedal.getBoundingClientRect().top)),
+    };
+  });
+  assert.equal(feedback.alert,'CONTACT');
+  assert.equal(feedback.visible,'visible');
+  assert.equal(feedback.warningWidth,1);
+  assert(feedback.toastBottom <= feedback.pedalTop);
+  await play(broken,[[360,0,0]]);
+  assert((await audioStatus.boundingBox()).width > 1);
   assert.deepEqual(errors,[]);
   await broken.keyboard.press('Escape');
   await broken.locator('#resume').click();
