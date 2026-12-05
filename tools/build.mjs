@@ -15,6 +15,8 @@ const [template, baseCSS, responsiveCSS, vendor, bundle] = await Promise.all([
     bundle: true,
     write: false,
     format: "iife",
+    // Keep the standalone script's original strict-mode directives.
+    tsconfigRaw: { compilerOptions: { alwaysStrict: false } },
     logLevel: "warning",
   }),
 ]);
