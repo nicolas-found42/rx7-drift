@@ -149,7 +149,7 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       smokeEmit += dt * (12 + physics.skid * 26 + haze * 24);
       while (smokeEmit > 1) {
         smokeEmit--;
-        let p = smokeData[smokeNext++ % smokeCount],
+        const p = smokeData[smokeNext++ % smokeCount],
           t = tires[smokeNext % 2];
         p.life = 1.25 + haze * 0.45;
         p.x = t.x;
@@ -161,7 +161,7 @@ export function createTireEffects(THREE: ThreeRuntime, scene: Scene, initialSeed
       }
     }
     for (let i = 0; i < smokeCount; i++) {
-      let p = smokeData[i];
+      const p = smokeData[i];
       p.life = Math.max(0, p.life - dt);
       if (p.life > 0) {
         p.x += p.vx * dt;

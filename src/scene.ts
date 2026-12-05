@@ -116,7 +116,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     shadow = false,
     parent = environment,
   ) {
-    let m = new THREE.Mesh(boxGeo, material);
+    const m = new THREE.Mesh(boxGeo, material);
     m.position.set(x, y, z);
     m.scale.set(sx, sy, sz);
     m.castShadow = shadow;
@@ -130,7 +130,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     return o;
   }
   function texture(c: HTMLCanvasElement) {
-    let t = new THREE.CanvasTexture(c);
+    const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
     return t;
@@ -142,7 +142,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     fg = "#f2f0df",
     wide = 1024,
   ) {
-    let c = canvas(wide, 256),
+    const c = canvas(wide, 256),
       g = c.getContext("2d")!;
     g.fillStyle = bg;
     g.fillRect(0, 0, wide, 256);
@@ -181,7 +181,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     fg = floorCanvas.getContext("2d")!;
   const pixels = fg.createImageData(2048, 2048);
   for (let i = 0; i < pixels.data.length; i += 4) {
-    let v = 76 + rnd() * 13;
+    const v = 76 + rnd() * 13;
     pixels.data[i] = v;
     pixels.data[i + 1] = v + 7;
     pixels.data[i + 2] = v + 10;
@@ -195,10 +195,10 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     fg.fillRect(fx(x - w / 2), fz(z - l / 2), (w / W) * 2048, (l / L) * 2048);
   }
   for (let i = 0; i < 380; i++) {
-    let x = rnd() * 2048,
+    const x = rnd() * 2048,
       y = rnd() * 2048,
       r = 20 + rnd() * 150;
-    let grad = fg.createRadialGradient(x, y, 0, x, y, r);
+    const grad = fg.createRadialGradient(x, y, 0, x, y, r);
     grad.addColorStop(
       0,
       i % 3 ? "rgba(14,22,27,.12)" : "rgba(140,151,145,.08)",
@@ -302,7 +302,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     bc = bumpC.getContext("2d")!,
     bi = bc.createImageData(256, 256);
   for (let i = 0; i < bi.data.length; i += 4) {
-    let v = 90 + rnd() * 70;
+    const v = 90 + rnd() * 70;
     bi.data[i] = bi.data[i + 1] = bi.data[i + 2] = v;
     bi.data[i + 3] = 255;
   }
@@ -350,7 +350,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     toneMapped: false,
   });
   for (let i = 0; i < 35; i++) {
-    let s = i % 2 ? 1 : -1,
+    const s = i % 2 ? 1 : -1,
       x = s * (47 + rnd() * 23),
       z = -60 + rnd() * 120,
       h = 9 + rnd() * 32,
@@ -544,7 +544,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     [-16, -23],
     [16, 23],
   ]) {
-    let light = new THREE.PointLight(0xe5_ed_da, 62, 40, 2);
+    const light = new THREE.PointLight(0xe5_ed_da, 62, 40, 2);
     light.position.set(p[0], 5.7, p[1]);
     scene.add(light);
   }
@@ -558,7 +558,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(0x4f_5c_66);
   const epanel = (x: number, y: number, z: number, sx: number, sy: number, sz: number, col: number) => {
-    let m = new THREE.Mesh(
+    const m = new THREE.Mesh(
       boxGeo,
       new THREE.MeshBasicMaterial({ color: col, toneMapped: false }),
     );
@@ -581,8 +581,8 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
   // Small peripheral props and parked vehicles keep the driving lanes clear.
   function cone(x: number, z: number) {
     box(x, 0.04, z, 0.55, 0.08, 0.55, mats.black, true);
-    let g = new THREE.ConeGeometry(0.2, 0.65, 12);
-    let cone = new THREE.Mesh(g, mats.red);
+    const g = new THREE.ConeGeometry(0.2, 0.65, 12);
+    const cone = new THREE.Mesh(g, mats.red);
     cone.position.set(x, 0.38, z);
     environment.add(cone);
     const band = new THREE.Mesh(
@@ -722,7 +722,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
     sg = shadowC.getContext("2d")!;
   sg.translate(64, 128);
   sg.scale(64, 128);
-  let sgGrad = sg.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+  const sgGrad = sg.createRadialGradient(0, 0, 0.05, 0, 0, 1);
   sgGrad.addColorStop(0, "rgba(0,0,0,.50)");
   sgGrad.addColorStop(0.55, "rgba(0,0,0,.28)");
   sgGrad.addColorStop(1, "rgba(0,0,0,0)");

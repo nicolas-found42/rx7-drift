@@ -2248,8 +2248,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       this.collisionImpulse *= Math.exp(-7 * dt);
       this.contacted = false;
       const s = Math.sin(this.heading), c = Math.cos(this.heading);
-      let u = this.vx * s + this.vz * c;
-      let v = this.vx * c - this.vz * s;
+      const u = this.vx * s + this.vz * c;
+      const v = this.vx * c - this.vz * s;
       const speed = Math.hypot(u, v);
       const steerLimit = 0.58 - 0.19 * clamp2(speed / 22, 0, 1);
       this.steering = approach(
@@ -3373,7 +3373,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const a = j * (nx + 1) + i, b = a + nx + 1;
         idx.push(a, b, a + 1, a + 1, b, b + 1);
       }
-    let g = new THREE2.BufferGeometry();
+    const g = new THREE2.BufferGeometry();
     g.setAttribute("position", new THREE2.Float32BufferAttribute(p, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
@@ -3721,7 +3721,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         smokeEmit += dt * (12 + physics.skid * 26 + haze * 24);
         while (smokeEmit > 1) {
           smokeEmit--;
-          let p = smokeData[smokeNext++ % smokeCount], t = tires[smokeNext % 2];
+          const p = smokeData[smokeNext++ % smokeCount], t = tires[smokeNext % 2];
           p.life = 1.25 + haze * 0.45;
           p.x = t.x;
           p.z = t.z;
@@ -3732,7 +3732,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       for (let i = 0; i < smokeCount; i++) {
-        let p = smokeData[i];
+        const p = smokeData[i];
         p.life = Math.max(0, p.life - dt);
         if (p.life > 0) {
           p.x += p.vx * dt;
@@ -3864,7 +3864,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     };
     const boxGeo = new THREE2.BoxGeometry(1, 1, 1);
     function box(x, y, z, sx, sy, sz, material, shadow = false, parent = environment) {
-      let m = new THREE2.Mesh(boxGeo, material);
+      const m = new THREE2.Mesh(boxGeo, material);
       m.position.set(x, y, z);
       m.scale.set(sx, sy, sz);
       m.castShadow = shadow;
@@ -3878,13 +3878,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return o;
     }
     function texture(c) {
-      let t = new THREE2.CanvasTexture(c);
+      const t = new THREE2.CanvasTexture(c);
       t.colorSpace = THREE2.SRGBColorSpace;
       t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
       return t;
     }
     function textTexture(title, subtitle, bg = "#17262c", fg2 = "#f2f0df", wide = 1024) {
-      let c = canvas(wide, 256), g = c.getContext("2d");
+      const c = canvas(wide, 256), g = c.getContext("2d");
       g.fillStyle = bg;
       g.fillRect(0, 0, wide, 256);
       g.strokeStyle = "#ffffff2c";
@@ -3916,7 +3916,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const floorCanvas = canvas(2048, 2048), fg = floorCanvas.getContext("2d");
     const pixels = fg.createImageData(2048, 2048);
     for (let i = 0; i < pixels.data.length; i += 4) {
-      let v = 76 + rnd() * 13;
+      const v = 76 + rnd() * 13;
       pixels.data[i] = v;
       pixels.data[i + 1] = v + 7;
       pixels.data[i + 2] = v + 10;
@@ -3929,8 +3929,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       fg.fillRect(fx(x - w / 2), fz(z - l / 2), w / W * 2048, l / L * 2048);
     }
     for (let i = 0; i < 380; i++) {
-      let x = rnd() * 2048, y = rnd() * 2048, r = 20 + rnd() * 150;
-      let grad = fg.createRadialGradient(x, y, 0, x, y, r);
+      const x = rnd() * 2048, y = rnd() * 2048, r = 20 + rnd() * 150;
+      const grad = fg.createRadialGradient(x, y, 0, x, y, r);
       grad.addColorStop(
         0,
         i % 3 ? "rgba(14,22,27,.12)" : "rgba(140,151,145,.08)"
@@ -4031,7 +4031,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const floorMap = texture(floorCanvas);
     const bumpC = canvas(256, 256), bc = bumpC.getContext("2d"), bi = bc.createImageData(256, 256);
     for (let i = 0; i < bi.data.length; i += 4) {
-      let v = 90 + rnd() * 70;
+      const v = 90 + rnd() * 70;
       bi.data[i] = bi.data[i + 1] = bi.data[i + 2] = v;
       bi.data[i + 3] = 255;
     }
@@ -4077,7 +4077,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       toneMapped: false
     });
     for (let i = 0; i < 35; i++) {
-      let s = i % 2 ? 1 : -1, x = s * (47 + rnd() * 23), z = -60 + rnd() * 120, h = 9 + rnd() * 32, w = 4 + rnd() * 9;
+      const s = i % 2 ? 1 : -1, x = s * (47 + rnd() * 23), z = -60 + rnd() * 120, h = 9 + rnd() * 32, w = 4 + rnd() * 9;
       box(x, h / 2 - 6, z, w, h, 7, cityMat);
       for (let r = 0; r < 5; r++)
         box(
@@ -4258,7 +4258,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       [-16, -23],
       [16, 23]
     ]) {
-      let light = new THREE2.PointLight(15068634, 62, 40, 2);
+      const light = new THREE2.PointLight(15068634, 62, 40, 2);
       light.position.set(p[0], 5.7, p[1]);
       scene.add(light);
     }
@@ -4271,7 +4271,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const envScene = new THREE2.Scene();
     envScene.background = new THREE2.Color(5200998);
     const epanel = (x, y, z, sx, sy, sz, col) => {
-      let m = new THREE2.Mesh(
+      const m = new THREE2.Mesh(
         boxGeo,
         new THREE2.MeshBasicMaterial({ color: col, toneMapped: false })
       );
@@ -4292,8 +4292,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     pmrem.dispose();
     function cone(x, z) {
       box(x, 0.04, z, 0.55, 0.08, 0.55, mats.black, true);
-      let g = new THREE2.ConeGeometry(0.2, 0.65, 12);
-      let cone2 = new THREE2.Mesh(g, mats.red);
+      const g = new THREE2.ConeGeometry(0.2, 0.65, 12);
+      const cone2 = new THREE2.Mesh(g, mats.red);
       cone2.position.set(x, 0.38, z);
       environment.add(cone2);
       const band = new THREE2.Mesh(
@@ -4420,7 +4420,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const shadowC = canvas(128, 256), sg = shadowC.getContext("2d");
     sg.translate(64, 128);
     sg.scale(64, 128);
-    let sgGrad = sg.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+    const sgGrad = sg.createRadialGradient(0, 0, 0.05, 0, 0, 1);
     sgGrad.addColorStop(0, "rgba(0,0,0,.50)");
     sgGrad.addColorStop(0.55, "rgba(0,0,0,.28)");
     sgGrad.addColorStop(1, "rgba(0,0,0,0)");
@@ -4775,7 +4775,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       headPool.position.set(physics.x + sn * 6.1, 0.019, physics.z + cs * 6.1);
       headPool.rotation.z = physics.heading;
       const snapThisFrame = cameraSnap;
-      let hd = Math.atan2(
+      const hd = Math.atan2(
         Math.sin(physics.heading - camHeading),
         Math.cos(physics.heading - camHeading)
       );
@@ -4788,7 +4788,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         desired.set(physics.x + sn * 1.15, 1.12, physics.z + cs * 1.15);
         target.set(physics.x + sn * 13, 1.07, physics.z + cs * 13);
       } else {
-        let distance = cameraMode === 1 ? 10.2 : 7.4;
+        const distance = cameraMode === 1 ? 10.2 : 7.4;
         desired.set(
           physics.x - s * distance + c * 0.65,
           cameraMode === 1 ? 4.7 : 3.15,
@@ -5154,7 +5154,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const desired = new THREE.Vector3(), target = new THREE.Vector3();
     const mg = $("map").getContext("2d");
     let hudClock = 0;
-    let lastTime = performance.now(), accumulator = 0, frames = 0, simSteps = 0, frameTimes = [];
+    let lastTime = performance.now(), accumulator = 0, frames = 0, simSteps = 0;
+    const frameTimes = [];
     addEventListener("resize", resize);
     reducedMotion.addEventListener("change", () => {
       cameraSnap = sceneDirty = true;

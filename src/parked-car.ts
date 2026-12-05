@@ -118,7 +118,7 @@ export function createParkedCar(THREE: ThreeRuntime, color = 0x25_36_3e) {
         b = a + nx + 1;
       idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
-  let g = new THREE.BufferGeometry();
+  const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
   g.setIndex(idx);
   g.computeVertexNormals();

@@ -117,8 +117,8 @@ export class DriftPhysics {
     this.contacted = false;
     const s = Math.sin(this.heading),
       c = Math.cos(this.heading);
-    let u = this.vx * s + this.vz * c;
-    let v = this.vx * c - this.vz * s;
+    const u = this.vx * s + this.vz * c;
+    const v = this.vx * c - this.vz * s;
     const speed = Math.hypot(u, v);
     // Steering keeps countersteer authority at speed, with a progressive rack.
     const steerLimit = 0.58 - 0.19 * clamp(speed / 22, 0, 1);

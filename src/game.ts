@@ -665,7 +665,7 @@ try {
     headPool.position.set(physics.x + sn * 6.1, 0.019, physics.z + cs * 6.1);
     headPool.rotation.z = physics.heading;
     const snapThisFrame = cameraSnap;
-    let hd = Math.atan2(
+    const hd = Math.atan2(
       Math.sin(physics.heading - camHeading),
       Math.cos(physics.heading - camHeading),
     );
@@ -680,7 +680,7 @@ try {
       desired.set(physics.x + sn * 1.15, 1.12, physics.z + cs * 1.15);
       target.set(physics.x + sn * 13, 1.07, physics.z + cs * 13);
     } else {
-      let distance = cameraMode === 1 ? 10.2 : 7.4;
+      const distance = cameraMode === 1 ? 10.2 : 7.4;
       desired.set(
         physics.x - s * distance + c * 0.65,
         cameraMode === 1 ? 4.7 : 3.15,
@@ -826,8 +826,8 @@ try {
   let lastTime = performance.now(),
     accumulator = 0,
     frames = 0,
-    simSteps = 0,
-    frameTimes: Array<number> = [];
+    simSteps = 0;
+  const frameTimes: Array<number> = [];
   function animate(now: number) {
     if (garageFailed) return;
     requestAnimationFrame(animate);
