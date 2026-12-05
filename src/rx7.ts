@@ -223,7 +223,9 @@ export function createRX7(THREE: ThreeRuntime) {
         return THREE.MathUtils.lerp(a[i - 1][1], a[i][1], Math.max(0, t));
       }
     }
-    return a[a.length - 1][1];
+    const last = a.at(-1);
+    if (!last) throw new Error("Expected at least one body section.");
+    return last[1];
   }
   function width(z: number) {
     return interp(widthSections, z);

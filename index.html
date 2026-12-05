@@ -2816,7 +2816,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           return THREE2.MathUtils.lerp(a[i - 1][1], a[i][1], Math.max(0, t));
         }
       }
-      return a[a.length - 1][1];
+      const last = a.at(-1);
+      if (!last) throw new Error("Expected at least one body section.");
+      return last[1];
     }
     function width(z) {
       return interp(widthSections, z);
