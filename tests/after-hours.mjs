@@ -583,10 +583,14 @@ async function coldStartCases(browser) {
     if (/^https?:/.test(request.url())) remoteRequests.push(request.url());
   });
   await noWebGL.addInitScript(() => {
-    const getContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function(type,...options) {
-      return /webgl/i.test(type) ? null : getContext.call(this,type,...options);
-    };
+    const prototype = HTMLCanvasElement.prototype;
+    const contextMethod = Object.getOwnPropertyDescriptor(prototype, "getContext");
+    Object.defineProperty(prototype, "getContext", {
+      ...contextMethod,
+      value(type, ...options) {
+        return /webgl/i.test(type) ? null : contextMethod.value.call(this, type, ...options);
+      },
+    });
   });
   await noWebGL.goto(pathToFileURL(target).href);
   await noWebGL.locator('#reload').waitFor();
@@ -672,20 +676,20 @@ async function reviewCases(browser, beforeFile) {
   await driving.close();
 
   const broken = await open(browser,target,{},true,() => {
-    const createOscillator = AudioContext.prototype.createOscillator;
-    const close = AudioContext.prototype.close;
     let fail = true;
-    AudioContext.prototype.createOscillator = function(...args) {
-      if (fail) {
-        fail = false;
-        throw new Error('Injected oscillator creation failure');
+    window.AudioContext = class extends AudioContext {
+      createOscillator() {
+        if (fail) {
+          fail = false;
+          throw new Error('Injected oscillator creation failure');
+        }
+        return super.createOscillator();
       }
-      return createOscillator.apply(this,args);
-    };
-    AudioContext.prototype.close = function() {
-      const result = close.call(this);
-      window.audioClosed = result.then(() => this.state);
-      return result;
+      close() {
+        const result = super.close();
+        window.audioClosed = result.then(() => this.state);
+        return result;
+      }
     };
   });
   const errors = [];
@@ -714,31 +718,38 @@ async function reviewCases(browser, beforeFile) {
   await broken.close();
 
   const delayed = await open(browser,target,{},true,() => {
-    const state = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'state').get;
-    const resume = AudioContext.prototype.resume;
-    const ramp = AudioParam.prototype.linearRampToValueAtTime;
     let delayed = true;
     window.masterTargets = [];
-    Object.defineProperty(AudioContext.prototype,'state',{
-      get() { return delayed ? 'suspended' : state.call(this); },
-    });
-    AudioContext.prototype.resume = function() {
-      const resumed = resume.call(this);
-      return new Promise((resolve,reject) => {
-        window.finishAudioResume = async () => {
-          try {
-            await resumed;
-            delayed = false;
-            resolve();
-          } catch (error) {
-            reject(error);
+    window.AudioContext = class extends AudioContext {
+      get state() {
+        return delayed ? 'suspended' : super.state;
+      }
+      resume() {
+        const resumed = super.resume();
+        return new Promise((resolve, reject) => {
+          window.finishAudioResume = async () => {
+            try {
+              await resumed;
+              delayed = false;
+              resolve();
+            } catch (error) {
+              reject(error);
+            }
+          };
+        });
+      }
+      createGain() {
+        const node = super.createGain();
+        const param = node.gain;
+        const ramp = param.linearRampToValueAtTime.bind(param);
+        param.linearRampToValueAtTime = (value, time) => {
+          if (param === window.__garage?.sound.graph?.master.gain) {
+            window.masterTargets.push(value);
           }
+          return ramp(value, time);
         };
-      });
-    };
-    AudioParam.prototype.linearRampToValueAtTime = function(value,time) {
-      if (this === window.__garage?.sound.graph?.master.gain) window.masterTargets.push(value);
-      return ramp.call(this,value,time);
+        return node;
+      }
     };
   });
   await delayed.locator('#start').click();
