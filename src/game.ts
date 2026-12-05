@@ -151,7 +151,7 @@ try {
     const storedBest = Number(localStorage.getItem("after-hours-best-v1"));
     best = Number.isSafeInteger(storedBest) && storedBest > 0 ? storedBest : 0;
     muted = localStorage.getItem("after-hours-muted-v1") === "1";
-  } catch (error) {}
+  } catch {}
   sound.setMuted(muted);
 
   function clearInput() {
@@ -201,7 +201,7 @@ try {
     if (running && !paused) void startAudio();
     try {
       localStorage.setItem("after-hours-muted-v1", muted ? "1" : "0");
-    } catch (error) {}
+    } catch {}
     muteUI();
   }
   function viewState() {
@@ -574,7 +574,7 @@ try {
         best = run.score;
         try {
           localStorage.setItem("after-hours-best-v1", String(best));
-        } catch (error) {}
+        } catch {}
       }
     }
     if (chain.event === "contact" || chain.event === "contact-lost") {

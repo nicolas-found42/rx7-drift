@@ -4545,7 +4545,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (running && !paused) void startAudio();
       try {
         localStorage.setItem("after-hours-muted-v1", muted ? "1" : "0");
-      } catch (error) {
+      } catch {
       }
       muteUI();
     }, viewState = function() {
@@ -4710,7 +4710,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           best = run.score;
           try {
             localStorage.setItem("after-hours-best-v1", String(best));
-          } catch (error) {
+          } catch {
           }
         }
       }
@@ -4988,7 +4988,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const storedBest = Number(localStorage.getItem("after-hours-best-v1"));
       best = Number.isSafeInteger(storedBest) && storedBest > 0 ? storedBest : 0;
       muted = localStorage.getItem("after-hours-muted-v1") === "1";
-    } catch (error) {
+    } catch {
     }
     sound.setMuted(muted);
     muteUI();
