@@ -47,7 +47,7 @@ The follow-up review used the examples in `research/typesafe-pages` at commit `7
 
 ## Reproduce
 
-Run from the repository root with Node.js and npm. Install Playwright and Chromium in a scratch directory. If Chromium is already available locally, set `CHROME_PATH` to its executable and skip the browser install command.
+Run from the repository root with Node.js and npm. Run `npm ci` and `npm run build:check` to verify the standalone file before testing. Install Playwright and Chromium in a scratch directory. If Chromium is already available locally, set `CHROME_PATH` to its executable and skip the browser install command.
 
 ```sh
 review_dir=$(mktemp -d)
@@ -56,9 +56,13 @@ npm install --prefix "$review_dir" playwright@1.65.2
 export PLAYWRIGHT_MODULE="$review_dir/node_modules/playwright/index.mjs"
 git show 632e88b:2/after-hours.html > "$review_dir/original.html"
 git show 3dac1dd:index.html > "$review_dir/baseline.html"
+git show e1d0ed9:index.html > "$review_dir/pre-refactor.html"
 node tests/after-hours.mjs rules "$review_dir/original.html" fresh
 node tests/after-hours.mjs browser fresh
 node tests/after-hours.mjs browser cold-start
+node tests/after-hours.mjs review "$review_dir/pre-refactor.html"
 node tests/after-hours.mjs captures "$review_dir/baseline.html" "$review_dir/captures"
 node tests/after-hours.mjs audit
 ```
+
+The review command verifies that a copy of `index.html` can start and drive offline. It exercises the live frame loop with a controlled clock at 120, 60, and 24 FPS. It also checks Web Audio failure recovery, a delayed audio resume during Pause, and render pass counts on the welcome and pause screens. When given the pre-refactor HTML, it compares scene mesh buffers byte for byte.

@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
-import {access, mkdir, readFile} from 'node:fs/promises';
+import {access, copyFile, mkdir, mkdtemp, readFile, readdir, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
 import {dirname, isAbsolute, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import vm from 'node:vm';
+import { DriftPhysics } from '../src/physics.mjs';
+import { CornerLesson, DriftChain } from '../src/rules.mjs';
+import { installReplayClock } from './replay.mjs';
 
 const target = fileURLToPath(new URL('../index.html', import.meta.url));
 const [command, baseline, output] = process.argv.slice(2);
@@ -14,12 +18,6 @@ const report = (name, value) => console.log(JSON.stringify({name,...value}));
 function scripts(html) {
   return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 }
-function rulesModule(html) {
-  const start = html.indexOf('const LINK_SECONDS =');
-  const stop = html.indexOf('/* After Hours — a self-contained', start);
-  assert(start >= 0 && stop > start);
-  return vm.runInNewContext(html.slice(start, stop) + '\n;({DriftChain, CornerLesson})');
-}
 function fixed(chain, count, car, handbrake = false) {
   const events = [];
   for (let i = 0; i < count; i++) {
@@ -30,7 +28,6 @@ function fixed(chain, count, car, handbrake = false) {
 }
 function rules(html, stock, fresh) {
   for (const script of scripts(html)) new vm.Script(script);
-  const {DriftChain, CornerLesson} = rulesModule(html);
   const slide = {speed:8,forwardSpeed:7.6,slipAngle:.31,yawRate:.5,skid:.65,contacted:false};
   const settled = {...slide,forwardSpeed:8,slipAngle:.025,yawRate:.10,skid:0};
   const chain = new DriftChain();
@@ -79,17 +76,17 @@ function rules(html, stock, fresh) {
   report('wall rebound excluded and later clean slide banks', {impact, reboundPoints:0});
 
   const scenario = [[30,1,1,0],[42,1,1,1],[42,1,1,0],[42,1,-1,0],[60,0,0,0]];
-  const catchAngle = source => {
-    const ctx = vm.createContext({});
-    vm.runInContext(scripts(source).find(script => script.includes('class DriftPhysics')),ctx);
-    const p = new ctx.DriftPhysics();
+  const historical = vm.createContext({});
+  vm.runInContext(scripts(stock).find(script => script.includes('class DriftPhysics')), historical);
+  const catchAngle = Physics => {
+    const p = new Physics();
     p.vz = 12;
     for (const [ticks,throttle,steer,handbrake] of scenario) {
       for (let i=0;i<ticks;i++) p.update(tick,{throttle,steer,handbrake:!!handbrake});
     }
     return Math.abs(p.slipAngle)*180/Math.PI;
   };
-  const before = catchAngle(stock), after = catchAngle(html);
+  const before = catchAngle(historical.DriftPhysics), after = catchAngle(DriftPhysics);
   assert(after < before * .8);
   report('matched late catch', {before,after});
 
@@ -126,11 +123,12 @@ async function chromiumBrowser() {
       ['--use-angle=metal','--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader','--use-angle=swiftshader'],
   });
 }
-async function open(browser, file, options = {}, deterministic = false) {
+async function open(browser, file, options = {}, deterministic = false, beforeLoad) {
   const page = await browser.newPage({offline:true,viewport:{width:1280,height:720},...options});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  if (deterministic) await page.addInitScript(() => { window.requestAnimationFrame = () => 1; });
+  if (deterministic) await page.addInitScript(installReplayClock);
+  if (beforeLoad) await page.addInitScript(beforeLoad);
   await page.goto(pathToFileURL(resolve(file)).href);
   assert.deepEqual(errors,[]);
   assert.equal(await page.evaluate(() => window.__garage?.ready),true);
@@ -140,15 +138,18 @@ const state = page => page.evaluate(() => window.__garage.state);
 const nextPaints = page => page.evaluate(() => new Promise(done => {
   requestAnimationFrame(() => requestAnimationFrame(done));
 }));
-function play(page, stages) {
-  return page.evaluate(stages => {
+function play(page, stages, cadence = 2) {
+  return page.evaluate(({ stages, cadence }) => {
     const garage = window.__garage;
     for (const [ticks, throttle, steer, handbrake = false, brake = 0] of stages) {
-      garage.step(ticks / 120, {throttle,steer,handbrake,brake});
+      const controls = { throttle, steer, handbrake, brake };
+      if (garage.step) garage.step(ticks / 120, controls); // Historical build.
+      else window.garageReplay.drive(ticks, controls, cadence);
     }
-    garage.render();
+    if (garage.render) garage.render();
+    else if (!stages.length) window.garageReplay.frame();
     return garage.state;
-  }, stages);
+  }, { stages, cadence });
 }
 async function keyboard(page, catchSeconds = .29) {
   const wait = async seconds => {
@@ -254,10 +255,10 @@ async function browserCases(browser, fresh) {
       }
       return moveTo.call(this,x,y);
     };
-    garage.step(0,{});
+    window.garageReplay.frame();
     const spawn = {...result};
     garage.physics.heading = Math.PI / 2;
-    garage.step(0,{});
+    window.garageReplay.drive(7);
     garage.physics.heading = 0;
     return {spawn,turned:result.nose};
   });
@@ -292,7 +293,7 @@ async function browserCases(browser, fresh) {
     const pendingBefore = g.state.chain;
     const p = g.physics;
     Object.assign(p,{x:-36.1,z:9,heading:-.16,vx:-8,vz:9,_hitCooldown:.2});
-    g.step(5/120,{throttle:0,steer:0,brake:0,handbrake:false});
+    window.garageReplay.drive(5);
     return {pendingBefore, after:g.state, toast:document.querySelector('#toast').textContent};
   });
   assert(wall.pendingBefore>0);
@@ -310,7 +311,7 @@ async function browserCases(browser, fresh) {
     const contact = await sim.evaluate(() => {
       const g = window.__garage;
       Object.assign(g.physics,{x:-37.2,z:19,heading:0,vx:-7,vz:6});
-      g.step(5/120,{throttle:0,steer:0,brake:0,handbrake:false});
+      window.garageReplay.drive(5);
       return {score:g.state.sessionScore,toast:document.querySelector('#toast').textContent};
     });
     assert.equal(contact.score,clean.sessionScore);
@@ -318,9 +319,9 @@ async function browserCases(browser, fresh) {
     await sim.keyboard.press('Escape'); await sim.locator('#switchMode').click();
     const failure = await sim.evaluate(() => {
       const g = window.__garage;
-      g.step(1/120,{});
+      window.garageReplay.drive(1);
       Object.assign(g.physics,{x:-37.2,z:-20,heading:0,vx:-7,vz:5});
-      g.step(5/120,{});
+      window.garageReplay.drive(5);
       return g.state.lesson;
     });
     assert.equal(failure,'contact');
@@ -398,7 +399,7 @@ async function captures(browser, beforeFile, directory) {
     const dir = join(directory,label);
     await mkdir(dir,{recursive:true});
     const snap = async (page,name) => {
-      await page.evaluate(() => window.__garage.render());
+      await play(page,[]);
       await page.screenshot({path:join(dir,name+'.png'),animations:'disabled'});
     };
     const wide = await open(browser,file,{},true);
@@ -508,6 +509,216 @@ async function coldStartCases(browser) {
   await noWebGL.close();
 }
 
+async function standaloneCase(browser) {
+  const directory = await mkdtemp(join(tmpdir(),'after-hours-offline-'));
+  const page = await browser.newPage({offline:true});
+  try {
+    const copy = join(directory,'index.html');
+    await copyFile(target,copy);
+    const address = pathToFileURL(copy).href;
+    const requests = [];
+    page.on('request',request => requests.push(request.url()));
+    await page.goto(address);
+    await page.locator('#practiceStart').click();
+    await page.keyboard.down('w');
+    await page.waitForFunction(() => window.__garage?.state.physics.speed > 1);
+    await page.keyboard.up('w');
+    assert.deepEqual(await readdir(directory),['index.html']);
+    assert.deepEqual(requests,[address]);
+    report('a copied index.html starts and drives offline with no subresource requests',{subresources:0});
+  } finally {
+    await page.close();
+    await rm(directory,{recursive:true,force:true});
+  }
+}
+
+async function reviewCases(browser, beforeFile) {
+  await standaloneCase(browser);
+  const driving = await open(browser,target,{},true);
+  await driving.locator('#practiceStart').click();
+  const snapshots = [];
+  for (const cadence of [1,2,5]) {
+    await driving.keyboard.press('r');
+    const slide = await play(driving,approach,cadence);
+    const tracks = await driving.evaluate(async () => {
+      const { scene } = window.__garage;
+      const skid = scene.getObjectByName('Tire tracks').geometry;
+      const smoke = scene.getObjectByName('Tire smoke').geometry;
+      const fingerprint = async array => Array.from(
+        new Uint8Array(await crypto.subtle.digest('SHA-256',array)),
+      );
+      const { count } = skid.drawRange;
+      const skidPositions = skid.getAttribute('position').array.subarray(0,count*3);
+      const { position, aAlpha, aSize } = smoke.attributes;
+      const lit = [];
+      for (let i=0;i<aAlpha.count;i++) {
+        if (aAlpha.array[i] === 0) continue;
+        lit.push(i, ...position.array.subarray(i*3,i*3+3), aAlpha.array[i], aSize.array[i]);
+      }
+      return {
+        segments:count/6, particles:lit.length/6, skid:await fingerprint(skidPositions),
+        smoke:await fingerprint(new Float32Array(lit)),
+      };
+    });
+    const bank = await play(driving,exit,cadence);
+    snapshots.push({
+      chain:slide.chain, physics:slide.physics, lesson:bank.lesson, score:bank.sessionScore,
+      elapsed:slide.elapsed, tracks,
+    });
+  }
+  assert(snapshots[0].tracks.segments > 0);
+  assert(snapshots[0].tracks.particles > 0);
+  assert.deepEqual(snapshots[1],snapshots[0]);
+  assert.deepEqual(snapshots[2],snapshots[0]);
+  assert.equal(snapshots[0].lesson,'complete');
+  assert(snapshots[0].score > 0);
+  report('identical fixed-tick physics, skid geometry, smoke and score at 120, 60 and 24 FPS', {
+    ticks:Math.round(snapshots[0].elapsed/tick), segments:snapshots[0].tracks.segments,
+    particles:snapshots[0].tracks.particles, score:snapshots[0].score,
+  });
+  await driving.close();
+
+  const broken = await open(browser,target,{},true,() => {
+    const createOscillator = AudioContext.prototype.createOscillator;
+    const close = AudioContext.prototype.close;
+    let fail = true;
+    AudioContext.prototype.createOscillator = function(...args) {
+      if (fail) {
+        fail = false;
+        throw new Error('Injected oscillator creation failure');
+      }
+      return createOscillator.apply(this,args);
+    };
+    AudioContext.prototype.close = function() {
+      const result = close.call(this);
+      window.audioClosed = result.then(() => this.state);
+      return result;
+    };
+  });
+  const errors = [];
+  broken.on('pageerror',error => errors.push(error.message));
+  await broken.locator('#start').click();
+  await broken.getByText('SOUND UNAVAILABLE · DRIVING IS READY').waitFor();
+  assert.equal(await broken.evaluate(() => window.audioClosed), 'closed');
+  assert.equal(await broken.evaluate(() => window.__garage.sound.graph), null);
+  const before = await broken.evaluate(() => window.__garage.renderer.info.render.frame);
+  const moved = await play(broken,[[60,1,0]]);
+  assert(moved.physics.speed > 1);
+  assert(await broken.evaluate(() => window.__garage.renderer.info.render.frame) > before);
+  assert(Number(await broken.locator('#speed').textContent()) > 0);
+  assert.deepEqual(errors,[]);
+  await broken.locator('#mute').click();
+  await broken.waitForFunction(() => window.__garage.sound.graph?.context.state === 'running',undefined,{polling:25});
+  assert.equal(await broken.evaluate(() => Boolean(window.__garage.sound.graph.exhaust)),true);
+  report('audio setup failure closes the partial graph and driving, HUD, rendering and audio retry work', {
+    speed:moved.physics.speed, errors:errors.length, retried:true,
+  });
+  await broken.close();
+
+  const delayed = await open(browser,target,{},true,() => {
+    const state = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'state').get;
+    const resume = AudioContext.prototype.resume;
+    const ramp = AudioParam.prototype.linearRampToValueAtTime;
+    let delayed = true;
+    window.masterTargets = [];
+    Object.defineProperty(AudioContext.prototype,'state',{
+      get() { return delayed ? 'suspended' : state.call(this); },
+    });
+    AudioContext.prototype.resume = function() {
+      const resumed = resume.call(this);
+      return new Promise((resolve,reject) => {
+        window.finishAudioResume = async () => {
+          try {
+            await resumed;
+            delayed = false;
+            resolve();
+          } catch (error) {
+            reject(error);
+          }
+        };
+      });
+    };
+    AudioParam.prototype.linearRampToValueAtTime = function(value,time) {
+      if (this === window.__garage?.sound.graph?.master.gain) window.masterTargets.push(value);
+      return ramp.call(this,value,time);
+    };
+  });
+  await delayed.locator('#start').click();
+  await delayed.keyboard.press('Escape');
+  const stayPaused = await delayed.evaluate(async () => {
+    await window.finishAudioResume();
+    const { state, sound } = window.__garage;
+    return {
+      gamePaused:state.paused, audioPaused:sound.paused,
+      context:sound.graph.context.state, masterTargets:[...window.masterTargets],
+    };
+  });
+  assert.deepEqual(stayPaused,{gamePaused:true,audioPaused:true,context:'running',masterTargets:[0]});
+  await delayed.locator('#resume').click();
+  assert.equal(await delayed.evaluate(() => window.masterTargets.at(-1)),0.72);
+  report('a delayed Web Audio resume respects Pause and normal Resume restores volume',stayPaused);
+  await delayed.close();
+
+  const idle = await open(browser,target,{},true);
+  const inspectPasses = () => idle.evaluate(() => {
+    const { renderer } = window.__garage;
+    window.garageReplay.frame();
+    const count = { reflection:0, main:0, shadowUpdates:0 };
+    const render = renderer.render;
+    renderer.render = function(...args) {
+      count[this.getRenderTarget() ? 'reflection' : 'main']++;
+      count.shadowUpdates += Number(this.shadowMap.needsUpdate);
+      return render.apply(this,args);
+    };
+    try {
+      for (let i = 0; i < 30; i++) window.garageReplay.frame(2);
+      const steady = {...count};
+      window.dispatchEvent(new Event('resize'));
+      window.garageReplay.frame(2);
+      window.garageReplay.frame(2);
+      return {steady, resize:count};
+    } finally {
+      renderer.render = render;
+    }
+  });
+  const welcome = await inspectPasses();
+  await idle.locator('#start').click();
+  await play(idle,[[6,1,0]]);
+  await idle.keyboard.press('Escape');
+  const paused = await inspectPasses();
+  for (const { steady, resize } of [welcome,paused]) {
+    assert.deepEqual(steady,{reflection:0,main:0,shadowUpdates:0});
+    assert.deepEqual(resize,{reflection:1,main:1,shadowUpdates:1});
+  }
+  report('welcome and pause skip idle passes and resize renders exactly once', {welcome,paused});
+  await idle.close();
+
+  if (beforeFile) {
+    const signature = async (file) => {
+      const page = await open(browser,file,{},true);
+      try {
+        return await page.evaluate(async () => {
+          const signatures = [];
+          window.__garage.scene.traverse(mesh => {
+            if (!mesh.isMesh) return;
+            signatures.push(Promise.all(Object.entries(mesh.geometry.attributes).map(
+              async ([name,{array,itemSize}]) => [name,itemSize,array.length,
+                Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',array)))],
+            )));
+          });
+          return Promise.all(signatures);
+        });
+      } finally {
+        await page.close();
+      }
+    };
+    const previous = await signature(beforeFile);
+    const current = await signature(target);
+    assert.deepEqual(current,previous);
+    report('scene mesh buffers match the pre-refactor build byte for byte', {meshes:current.length});
+  }
+}
+
 if (command === 'audit') {
   await auditGuide();
 } else if (command === 'rules') {
@@ -518,7 +729,8 @@ if (command === 'audit') {
     if (command === 'browser' && baseline === 'cold-start') await coldStartCases(browser);
     else if (command === 'browser') await browserCases(browser,baseline === 'fresh');
     else if (command === 'captures') await captures(browser,baseline,output);
-    else throw new Error('Use rules, browser, captures, or audit.');
+    else if (command === 'review') await reviewCases(browser,baseline);
+    else throw new Error('Use rules, browser, captures, review, or audit.');
   } finally {
     await browser.close();
   }

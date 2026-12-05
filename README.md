@@ -5,3 +5,15 @@
 Use **WASD** or the **arrow keys** to drive, **Space** for the handbrake, **C** to change camera, **R** to restart, and **Esc** to pause. Drag the chase camera to look around the car. Touch controls appear on phones.
 
 [Historical build comparison](docs/drift-game-comparison.md) · [After Hours verification and test commands](docs/after-hours-next.md)
+
+## Develop
+
+Edit the HTML template, styles, and game modules in [src](src). The build inlines those files and the pinned Three.js runtime into the standalone `index.html` players open offline.
+
+```sh
+npm ci
+npm run build
+npm run build:check
+```
+
+Run `npm run build` after editing the source and include the regenerated `index.html` with your changes. `npm run build:check` verifies that the checked-in artifact matches the source.

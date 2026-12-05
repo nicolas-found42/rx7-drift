@@ -1,0 +1,193 @@
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+export function createTireEffects(THREE, scene, initialSeed) {
+  // Bounded geometry pools: skid marks and smoke never create unbounded objects.
+  const maxSkids = 1800,
+    skidPositions = new Float32Array(maxSkids * 18),
+    skidGeo = new THREE.BufferGeometry();
+  skidGeo.setAttribute(
+    "position",
+    new THREE.BufferAttribute(skidPositions, 3).setUsage(
+      THREE.DynamicDrawUsage,
+    ),
+  );
+  skidGeo.setDrawRange(0, 0);
+  const skidMesh = new THREE.Mesh(
+    skidGeo,
+    new THREE.MeshBasicMaterial({
+      color: 0x101a1e,
+      transparent: true,
+      opacity: 0.51,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+    }),
+  );
+  skidMesh.name = "Tire tracks";
+  skidMesh.frustumCulled = false;
+  scene.add(skidMesh);
+  let skidIndex = 0,
+    skidCount = 0,
+    lastTire = [null, null],
+    skidSampleDue = false,
+    skidsDirty = false;
+  function addSkid(a, b, width) {
+    const dx = b.x - a.x,
+      dz = b.z - a.z,
+      len = Math.hypot(dx, dz);
+    if (len < 0.035 || len > 2.5) return;
+    const nx = (-dz / len) * width,
+      nz = (dx / len) * width,
+      i = skidIndex * 18,
+      y = 0.024;
+    skidPositions.set(
+      [
+        a.x + nx,
+        y,
+        a.z + nz,
+        a.x - nx,
+        y,
+        a.z - nz,
+        b.x + nx,
+        y,
+        b.z + nz,
+        b.x + nx,
+        y,
+        b.z + nz,
+        a.x - nx,
+        y,
+        a.z - nz,
+        b.x - nx,
+        y,
+        b.z - nz,
+      ],
+      i,
+    );
+    skidIndex = (skidIndex + 1) % maxSkids;
+    skidCount = Math.min(skidCount + 1, maxSkids);
+    skidGeo.setDrawRange(0, skidCount * 6);
+    skidsDirty = true;
+  }
+  const smokeCount = 112,
+    smokeGeo = new THREE.BufferGeometry(),
+    smokePos = new Float32Array(smokeCount * 3),
+    smokeAlpha = new Float32Array(smokeCount),
+    smokeSize = new Float32Array(smokeCount),
+    smokeData = [];
+  for (let i = 0; i < smokeCount; i++)
+    smokeData.push({
+      life: 0,
+      x: 0,
+      y: 0,
+      z: 0,
+      vx: 0,
+      vz: 0,
+      size: 0,
+    });
+  smokeGeo.setAttribute("position", new THREE.BufferAttribute(smokePos, 3));
+  smokeGeo.setAttribute("aAlpha", new THREE.BufferAttribute(smokeAlpha, 1));
+  smokeGeo.setAttribute("aSize", new THREE.BufferAttribute(smokeSize, 1));
+  const smokeMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+    uniforms: { uScale: { value: innerHeight } },
+    vertexShader: `attribute float aAlpha;attribute float aSize;uniform float uScale;varying float vAlpha;void main(){vAlpha=aAlpha;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(aSize*uScale/-p.z,1.,240.);}`,
+    fragmentShader: `varying float vAlpha;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d*d),2.)*vAlpha;gl_FragColor=vec4(.64,.71,.72,a);}`,
+  });
+  const smoke = new THREE.Points(smokeGeo, smokeMat);
+  smoke.name = "Tire smoke";
+  smoke.frustumCulled = false;
+  scene.add(smoke);
+  let smokeNext = 0,
+    smokeEmit = 0,
+    seed = initialSeed;
+
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  function step(dt, physics) {
+    const skid = physics.skid > 0.18 && physics.speed > 2.5;
+    const haze = clamp((Math.abs(physics.rearSlip) - 0.12) * 2.1, 0, 0.65);
+    // Sample the 120 Hz simulation at 60 Hz, regardless of presentation cadence.
+    skidSampleDue = !skidSampleDue;
+    if (!skid) lastTire[0] = lastTire[1] = null;
+    if (skid) {
+      const s = Math.sin(physics.heading),
+        c = Math.cos(physics.heading);
+      const tires = [
+        {
+          x: physics.x - c * 0.79 - s * 1.225,
+          z: physics.z + s * 0.79 - c * 1.225,
+        },
+        {
+          x: physics.x + c * 0.79 - s * 1.225,
+          z: physics.z - s * 0.79 - c * 1.225,
+        },
+      ];
+      if (!skidSampleDue) {
+        for (let i = 0; i < tires.length; i++) {
+          if (lastTire[i]) addSkid(lastTire[i], tires[i], 0.112);
+          lastTire[i] = tires[i];
+        }
+      }
+
+      smokeEmit += dt * (12 + physics.skid * 26 + haze * 24);
+      while (smokeEmit > 1) {
+        smokeEmit--;
+        let p = smokeData[smokeNext++ % smokeCount],
+          t = tires[smokeNext % 2];
+        p.life = 1.25 + haze * 0.45;
+        p.x = t.x;
+        p.z = t.z;
+        p.y = 0.23;
+        p.vx = physics.vx * 0.08 + (random() - 0.5) * 0.35;
+        p.vz = physics.vz * 0.08 + (random() - 0.5) * 0.35;
+        p.size = 0.28;
+      }
+    }
+    for (let i = 0; i < smokeCount; i++) {
+      let p = smokeData[i];
+      p.life = Math.max(0, p.life - dt);
+      if (p.life > 0) {
+        p.x += p.vx * dt;
+        p.z += p.vz * dt;
+        p.y += dt * 0.3;
+        p.size += dt * 0.68;
+      }
+    }
+  }
+
+  function flush() {
+    if (skidsDirty) {
+      skidGeo.attributes.position.needsUpdate = true;
+      skidsDirty = false;
+    }
+    for (let i = 0; i < smokeCount; i++) {
+      const p = smokeData[i];
+      smokePos[i * 3] = p.x;
+      smokePos[i * 3 + 1] = p.y;
+      smokePos[i * 3 + 2] = p.z;
+      smokeAlpha[i] = Math.min(1, p.life) * 0.27;
+      smokeSize[i] = p.size;
+    }
+    for (const a of Object.values(smokeGeo.attributes)) a.needsUpdate = true;
+  }
+
+  function reset() {
+    skidCount = skidIndex = smokeNext = smokeEmit = 0;
+    skidGeo.setDrawRange(0, 0);
+    lastTire = [null, null];
+    for (const particle of smokeData) particle.life = 0;
+    seed = initialSeed;
+    skidSampleDue = false;
+  }
+
+  function resize(height) {
+    smokeMat.uniforms.uScale.value = height;
+  }
+
+  return { objects: [skidMesh, smoke], reset, resize, step, flush };
+}

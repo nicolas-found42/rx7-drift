@@ -1,0 +1,707 @@
+@media (pointer: coarse), (max-width: 850px) {
+  #touch {
+    display: flex;
+  }
+
+  .footer-help {
+    display: none;
+  }
+
+  .car-label {
+    bottom: 123px;
+  }
+
+  #mapBox {
+    bottom: 169px;
+    width: 124px;
+    height: 153px;
+    padding: 8px;
+  }
+
+  #map {
+    width: 106px;
+    height: 108px;
+  }
+
+  .map-caption {
+    bottom: 8px;
+  }
+
+  #dash {
+    bottom: 124px;
+    width: 185px;
+    height: 143px;
+  }
+
+  #dash .dash-inner {
+    right: 21px;
+    gap: 11px;
+  }
+
+  #dash .speed {
+    font-size: 57px;
+    letter-spacing: -3px;
+  }
+
+  #dash .gear {
+    font-size: 22px;
+    margin-bottom: 18px;
+  }
+
+  #dash .rpm {
+    top: 21px;
+    right: 32px;
+  }
+
+  #dash .slip {
+    right: 21px;
+  }
+
+  .tool .key {
+    display: none;
+  }
+
+  .tool {
+    padding: 0 11px;
+  }
+
+  #welcome {
+    top: 23%;
+    bottom: auto;
+  }
+}
+
+@media (max-width: 600px), (max-height: 560px) {
+  #dash {
+    width: 151px;
+    height: 116px;
+  }
+
+  #dash .dash-inner {
+    right: 15px;
+    gap: 8px;
+  }
+
+  #dash .speed {
+    font-size: 45px;
+    letter-spacing: -2.5px;
+  }
+
+  #dash .gear {
+    font-size: 17px;
+    width: 18px;
+    margin-bottom: 14px;
+  }
+
+  #dash .rpm {
+    top: 14px;
+    right: 17px;
+  }
+
+  #dash .slip {
+    right: 15px;
+  }
+}
+
+@media (max-width: 600px) {
+  .top {
+    top: max(19px, env(safe-area-inset-top));
+    left: 18px;
+    right: 18px;
+  }
+
+  .identity {
+    gap: 9px;
+  }
+
+  .logo {
+    width: 28px;
+    height: 30px;
+    font-size: 12px;
+  }
+
+  .brand {
+    font-size: 13px;
+    letter-spacing: 2.8px;
+  }
+
+  .location {
+    letter-spacing: 1px;
+    margin-top: 3px;
+  }
+
+  .tools {
+    gap: 6px;
+    max-width: 150px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .tool {
+    width: 35px;
+    height: 32px;
+    padding: 0;
+    gap: 0;
+  }
+
+  .tool .label {
+    display: none;
+  }
+
+  .tool svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .session {
+    left: 19px;
+    top: 89px;
+    gap: 16px;
+  }
+
+  .eyebrow {
+    letter-spacing: 0.6px;
+  }
+
+  .score {
+    font-size: 22px;
+    margin-top: 6px;
+  }
+
+  .best {
+    font-size: 13px;
+    margin-top: 8px;
+  }
+
+  .car-label {
+    left: 19px;
+    bottom: 130px;
+  }
+
+  .car-name {
+    letter-spacing: 1.2px;
+  }
+
+  .car-spec {
+    letter-spacing: 0.6px;
+  }
+
+  #mapBox {
+    left: 19px;
+    bottom: 178px;
+    width: 104px;
+    height: 135px;
+  }
+
+  #map {
+    width: 86px;
+    height: 89px;
+  }
+
+  #dash {
+    right: 14px;
+    bottom: 122px;
+  }
+
+  #touch {
+    padding: 0 14px;
+    bottom: max(19px, env(safe-area-inset-bottom));
+  }
+
+  .touch-set {
+    gap: 7px;
+  }
+
+  .touch-button {
+    width: 53px;
+    height: 58px;
+  }
+
+  .touch-button.gas {
+    width: 55px;
+    height: 78px;
+  }
+
+  .touch-button.hand {
+    width: 53px;
+    height: 44px;
+  }
+
+  .touch-pedals {
+    gap: 7px;
+  }
+
+  #welcome {
+    top: 20%;
+    bottom: auto;
+    padding: 21px 17px;
+  }
+
+  .welcome-title {
+    font-size: 23px;
+  }
+
+  .welcome-copy {
+    max-width: 310px;
+  }
+
+  .primary {
+    min-width: 210px;
+    padding: 14px 16px;
+  }
+
+  #chain {
+    top: 24.5%;
+  }
+
+  .chain-value {
+    font-size: 29px;
+  }
+
+  .chain-label {
+    letter-spacing: 2px;
+  }
+
+  #toast {
+    top: 17.2%;
+    letter-spacing: 1.2px;
+  }
+
+  .modal-card {
+    padding: 25px;
+  }
+
+  .modal-card h2 {
+    font-size: 21px;
+  }
+
+  .control-row {
+    padding: 10px 0;
+  }
+}
+
+@media (max-height: 560px) {
+  .top {
+    top: 16px;
+  }
+
+  .session {
+    top: 80px;
+  }
+
+  .garage-label {
+    top: 76px;
+  }
+
+  #mapBox {
+    display: none;
+  }
+
+  .car-label {
+    bottom: 116px;
+  }
+
+  #dash {
+    bottom: 104px;
+  }
+
+  #welcome {
+    top: 24%;
+    bottom: auto;
+    padding: 15px 20px;
+  }
+
+  .welcome-title {
+    font-size: 23px;
+  }
+
+  .welcome-copy {
+    margin-bottom: 13px;
+  }
+
+  #chain {
+    top: 32%;
+  }
+
+  .modal-card {
+    max-height: 92dvh;
+  }
+}
+
+@media (max-width: 600px) {
+  #toast {
+    top: 143px;
+  }
+
+  #chain {
+    top: 190px;
+  }
+}
+
+@media (max-width: 360px) {
+  #mapBox {
+    display: none;
+  }
+
+  .car-label {
+    bottom: 135px;
+  }
+
+  .tools {
+    max-width: 118px;
+  }
+
+  .identity {
+    gap: 7px;
+  }
+
+  .logo {
+    width: 26px;
+  }
+
+  .brand {
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+
+  #dash {
+    height: 82px;
+    bottom: 118px;
+    right: 12px;
+  }
+
+  #dash .tach,
+  #dash .rpm {
+    display: none;
+  }
+}
+
+@media (max-height: 560px) {
+  #toast {
+    top: 130px;
+  }
+
+  #chain {
+    top: 172px;
+  }
+}
+
+body:has(#modal:not(.hidden)) #hud {
+  display: none;
+}
+
+@media (max-height: 420px) {
+  body:has(#welcome:not(.hidden)) #hud {
+    display: none;
+  }
+}
+
+.touch-help {
+  display: none;
+}
+
+@media (pointer: coarse), (max-width: 850px) {
+  .keyboard-controls {
+    display: none;
+  }
+
+  .touch-help {
+    display: block;
+  }
+}
+
+.secondary {
+  display: inline-block;
+  padding: 10px 15px;
+  border: 1px solid #ffffff38;
+  border-radius: 3px;
+  background: #172127;
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.secondary:hover {
+  background: #263136;
+}
+
+#welcome .secondary {
+  display: block;
+  margin: 10px auto 0;
+}
+
+.pause-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+
+.modal-card .pause-actions .primary {
+  width: auto;
+  min-width: 0;
+  padding: 11px 16px;
+}
+
+#lessonStatus {
+  position: absolute;
+  z-index: 1;
+  top: 173px;
+  left: 33px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #d7f79658;
+  border-radius: 3px;
+  background: #10181de8;
+  color: var(--lime);
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.55px;
+  text-wrap: balance;
+  pointer-events: none;
+}
+
+#view.orbit-ready {
+  cursor: grab;
+}
+
+#view.orbit-drag {
+  cursor: grabbing;
+}
+
+@media (max-width: 600px) {
+  .garage-label {
+    display: none;
+  }
+
+  #lessonStatus {
+    top: 139px;
+    left: 19px;
+    max-width: calc(100% - 38px);
+  }
+
+  body.practice #toast {
+    top: 176px;
+  }
+
+  body.practice #chain {
+    top: 213px;
+  }
+}
+
+@media (max-height: 420px) {
+  #welcome {
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-height: calc(100dvh - 20px);
+    overflow: auto;
+  }
+
+  #welcome .caption {
+    margin-bottom: 6px;
+  }
+
+  #welcome .welcome-copy {
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+
+  .car-label,
+  .garage-label {
+    display: none;
+  }
+
+  #lessonStatus {
+    top: 133px;
+  }
+
+  body.practice #toast {
+    top: 170px;
+  }
+
+  body.practice #chain {
+    top: 197px;
+  }
+
+  #chain .chain-value {
+    font-size: 24px;
+  }
+
+  .chain-bar {
+    margin: 4px auto;
+  }
+}
+
+@media (max-width: 600px) and (max-height: 420px),
+  (max-width: 850px) and (max-height: 300px) {
+  .tools {
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+
+  .tool {
+    width: 28px;
+    padding: 0;
+  }
+
+  .tool .label {
+    display: none;
+  }
+
+  .session {
+    top: 61px;
+    gap: 12px;
+  }
+
+  #lessonStatus {
+    top: 106px;
+  }
+
+  #toast,
+  body.practice #toast {
+    top: 139px;
+  }
+
+  #chain,
+  body.practice #chain {
+    top: 166px;
+  }
+
+  #dash {
+    top: 58px;
+    bottom: auto;
+    height: 45px;
+    width: 108px;
+  }
+
+  #dash .tach,
+  #dash .rpm {
+    display: none;
+  }
+
+  #dash .dash-inner {
+    bottom: 16px;
+    right: 0;
+    gap: 5px;
+  }
+
+  #dash .gear {
+    font-size: 12px;
+    width: 16px;
+    margin-bottom: 7px;
+  }
+
+  #dash .speed {
+    font-size: 25px;
+    letter-spacing: 0;
+  }
+
+  #dash .unit {
+    margin-top: 0;
+    letter-spacing: 0.3px;
+  }
+
+  #dash .slip {
+    right: 0;
+    letter-spacing: 0.3px;
+  }
+}
+
+@media (max-width: 360px) and (max-height: 420px) {
+  .session {
+    display: grid;
+    gap: 4px;
+    top: 65px;
+  }
+
+  .session > div {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .session .eyebrow {
+    min-width: 101px;
+  }
+
+  .session .score,
+  .session .best {
+    margin: 0;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 850px) and (max-height: 300px) {
+  #welcome {
+    padding: 12px 15px;
+  }
+
+  #welcome .caption {
+    display: none;
+  }
+
+  #welcome .welcome-title {
+    font-size: 21px;
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+
+  #welcome .welcome-copy {
+    font-size: 12px;
+  }
+
+  #welcome .secondary {
+    margin-top: 7px;
+  }
+
+  #touch {
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .touch-button,
+  .touch-button.gas {
+    height: 46px;
+  }
+
+  #toast,
+  body.practice #toast {
+    top: 135px;
+    padding: 4px 9px;
+  }
+
+  #chain,
+  body.practice #chain {
+    top: 156px;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0 7px;
+  }
+
+  #chain .chain-value {
+    font-size: 17px;
+  }
+
+  .chain-value span {
+    font-size: 11px;
+    margin-left: 5px;
+  }
+
+  .chain-label {
+    margin: 0;
+    letter-spacing: 1.3px;
+  }
+
+  .chain-bar {
+    grid-column: 1 / -1;
+    margin: 4px auto 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #chain,
+  #toast {
+    transition: none;
+  }
+}

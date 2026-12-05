@@ -1,0 +1,11 @@
+{
+  "name": "after-hours",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:check": "node tools/build.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
