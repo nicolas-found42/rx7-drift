@@ -24,6 +24,17 @@
 @media(max-width:360px){#mapBox{display:none}.tools{max-width:118px}.identity{gap:7px}.logo{width:26px}.brand{font-size:12px;letter-spacing:2px}#dash{height:96px;bottom:118px;right:12px;transform:scale(.65)}#dash .tach,#dash .rpm{display:none}}
 @media(max-height:560px){#toast{top:130px}#chain{top:172px}}
 .touch-help{display:none}@media(pointer:coarse),(max-width:850px){.keyboard-controls{display:none}.touch-help{display:block}}
+
+.secondary{display:inline-block;padding:10px 15px;border:1px solid #ffffff38;border-radius:3px;background:#172127;color:var(--white);font-size:10px;font-weight:700;letter-spacing:1.4px}
+.secondary:hover{background:#263136}
+#welcome .secondary{display:block;margin:10px auto 0}
+.pause-actions{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.modal-card .pause-actions .primary{width:auto;min-width:0;padding:11px 16px}
+#lessonStatus{position:absolute;z-index:1;top:173px;left:33px;margin:0;padding:7px 10px;border:1px solid #d7f79658;border-radius:3px;background:#10181de8;color:var(--lime);font-size:11px;letter-spacing:.55px;pointer-events:none}
+#view.orbit-ready{cursor:grab}#view.orbit-drag{cursor:grabbing}
+@media(max-width:600px){.garage-label{display:none}#lessonStatus{top:127px;left:19px;max-width:calc(100% - 38px);font-size:10px}body.practice #toast{top:162px}body.practice #chain{top:207px}}
+@media(max-height:420px){#welcome{top:50%;transform:translate(-50%,-50%);max-height:calc(100dvh - 20px);overflow:auto}#welcome .overline{display:none}#welcome .welcome-title{margin-top:0}#lessonStatus{top:118px}body.practice #toast{top:154px}body.practice #chain{top:188px}#chain .chain-value{font-size:24px}.chain-bar{margin:4px auto}}
+@media(prefers-reduced-motion:reduce){#chain,#toast{transition:none}}
 </style>
 </head>
 <body>
@@ -34,16 +45,17 @@
 <button class="tool" id="restart" title="Restart session (R)" aria-label="Restart session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 9a8 8 0 1 1-.5 6M4 4v6h6"/></svg><span class="label">RESTART</span><span class="key">R</span></button>
 <button class="tool" id="help" title="Controls / pause (Esc)" aria-label="Controls and pause"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4M12 16v1"/></svg></button>
 </div></header>
-<section class="session"><div><div class="eyebrow">SESSION SCORE</div><div class="score" id="score">000000</div></div><div><div class="eyebrow">PERSONAL BEST</div><div class="best" id="best">000000</div></div></section>
-<div class="garage-label"><strong>SHUTO PARKING</strong>B2 / FREE SESSION</div>
+<section class="session"><div><div class="eyebrow" id="scoreLabel">SESSION SCORE</div><div class="score" id="score">000000</div></div><div><div class="eyebrow">PERSONAL BEST</div><div class="best" id="best">000000</div></div></section>
+<div class="garage-label"><strong>SHUTO PARKING</strong><span id="modeLabel">B2 / FREE SESSION</span></div>
+<p id="lessonStatus" class="hidden" role="status"></p>
 <div id="chain"><div class="chain-label" id="chainLabel">HOLD THE SLIDE</div><div class="chain-value"><b id="chainValue">0</b><span id="multiplier">×1.0</span></div><div class="chain-bar"><i id="chainBar"></i></div></div><div id="toast" role="status"></div>
 <div id="mapBox"><div class="map-title">B2 <span>LIVE</span></div><canvas id="map" width="260" height="266"></canvas><div class="map-caption">N ↑</div></div>
 <div class="car-label"><i class="stripe"></i><div><div class="car-name">MAZDA RX-7</div><div class="car-spec">FD3S · TWIN ROTOR · RWD</div></div></div>
 <div class="footer-help"><span><kbd>W A S D</kbd> DRIVE</span><span><kbd>SPACE</kbd> HANDBRAKE</span><span><kbd>ESC</kbd> PAUSE</span></div>
 <div id="dash"><svg class="tach" viewBox="0 0 218 166"><path class="base" d="M25 132A82 82 0 1 1 190 132"/><path class="redline" d="M169 50A82 82 0 0 1 190 132"/><path class="value" id="tachValue" d="M25 132A82 82 0 1 1 190 132"/></svg><div class="rpm">RPM × 1000</div><div class="dash-inner"><div class="gear" id="gear">N</div><div><div class="speed" id="speed">000</div><div class="unit">KM / H</div></div></div><div class="slip">SLIP <b id="slip">00°</b> &nbsp; · &nbsp; <span id="gripLabel">GRIP</span></div></div>
-<section id="welcome"><div class="overline">THE CITY SLEEPS. YOU DON'T.</div><h1 class="welcome-title">MAKE THE NIGHT YOURS.</h1><p class="welcome-copy">Find your line. Tap the handbrake to break traction,<br>then countersteer and feed in the throttle.</p><button id="start" class="primary">ENTER THE GARAGE <small>↵</small></button><div class="welcome-note">FREE SESSION · HEADPHONES RECOMMENDED</div></section>
+<section id="welcome"><div class="overline">THE CITY SLEEPS. YOU DON'T.</div><h1 class="welcome-title">MAKE THE NIGHT YOURS.</h1><p class="welcome-copy">Find your line. Tap the handbrake to break traction,<br>then countersteer and feed in the throttle.</p><button id="start" class="primary">ENTER THE GARAGE <small>↵</small></button><button id="practiceStart" class="secondary">PRACTICE CORNER</button></section>
 <div id="touch" aria-label="Touch driving controls"><div class="touch-set"><button class="touch-button" data-control="left" aria-label="Steer left">‹</button><button class="touch-button" data-control="right" aria-label="Steer right">›</button></div><div class="touch-set touch-pedals"><button class="touch-button hand" data-control="handbrake" aria-label="Handbrake">E-BRAKE</button><button class="touch-button brake" data-control="brake" aria-label="Brake and reverse">BRAKE</button><button class="touch-button gas" data-control="throttle" aria-label="Accelerate">GAS</button></div></div>
-<div id="modal" class="hidden" role="dialog" aria-modal="true" aria-label="Game paused and controls"><div class="modal-card"><button id="closeModal" class="close" aria-label="Close controls">×</button><div class="overline">TAKE A BREATH</div><h2>GARAGE PAUSED.</h2><div class="keyboard-controls"><div class="control-row"><span>Accelerate</span><kbd>W / ↑</kbd></div><div class="control-row"><span>Steer</span><kbd>A D / ← →</kbd></div><div class="control-row"><span>Brake / hold to reverse</span><kbd>S / ↓</kbd></div><div class="control-row"><span>Handbrake</span><kbd>SPACE</kbd></div><div class="control-row"><span>Camera / sound / restart</span><kbd>C / M / R</kbd></div></div><div class="touch-help"><div class="control-row"><span>Accelerate</span><kbd>HOLD GAS</kbd></div><div class="control-row"><span>Steer while accelerating</span><kbd>HOLD ‹ / › + GAS</kbd></div><div class="control-row"><span>Brake / hold to reverse</span><kbd>BRAKE</kbd></div><div class="control-row"><span>Start a slide</span><kbd>TAP E-BRAKE</kbd></div></div><p class="tip">Build speed, turn in, then briefly tap the handbrake. Steer against the slide and modulate the throttle to carry it. Linked slides grow your multiplier; contact breaks the chain.</p><button id="resume" class="primary">BACK TO THE GARAGE</button><div class="fine">A procedural tribute to the FD RX-7. Independent fan-made game.<br>Three.js, geometry, textures and synthesized sound are all inside this file.</div></div></div>
+<div id="modal" class="hidden" role="dialog" aria-modal="true" aria-label="Game paused and controls"><div class="modal-card"><button id="closeModal" class="close" aria-label="Close controls">×</button><div class="overline">TAKE A BREATH</div><h2>GARAGE PAUSED.</h2><div class="pause-actions"><button id="resume" class="primary">RESUME</button><button id="switchMode" class="secondary">PRACTICE CORNER</button></div><div class="keyboard-controls"><div class="control-row"><span>Accelerate</span><kbd>W / ↑</kbd></div><div class="control-row"><span>Steer</span><kbd>A D / ← →</kbd></div><div class="control-row"><span>Brake / hold to reverse</span><kbd>S / ↓</kbd></div><div class="control-row"><span>Handbrake</span><kbd>SPACE</kbd></div><div class="control-row"><span>Camera / sound / restart</span><kbd>C / M / R</kbd></div></div><div class="touch-help"><div class="control-row"><span>Accelerate</span><kbd>HOLD GAS</kbd></div><div class="control-row"><span>Steer while accelerating</span><kbd>HOLD ‹ / › + GAS</kbd></div><div class="control-row"><span>Brake / hold to reverse</span><kbd>BRAKE</kbd></div><div class="control-row"><span>Start a slide</span><kbd>TAP E-BRAKE</kbd></div></div><p class="tip">Build speed, turn in, then briefly tap the handbrake. Steer against the slide and modulate the throttle to carry it. Regain grip to bank the chain. Drag the driving view to look around the car.</p><div class="fine">A procedural tribute to the FD RX-7. Independent fan-made game.<br>Three.js, geometry, textures and synthesized sound are all inside this file.</div></div></div>
 <section id="error" role="alert"><h2>The garage couldn't open.</h2><p id="errorText">This game needs a browser with WebGL enabled.</p><p>Try opening this HTML in a current desktop browser with graphics acceleration enabled.</p></section>
 <!-- Bundled Three.js 0.160.1 license:
 The MIT License
@@ -98,7 +110,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       this.speed = 0; this.forwardSpeed = 0; this.slipAngle = 0;
       this.steering = 0; this.rpm = 950; this.gear = 1;
       this.roll = 0; this.pitch = 0; this.frontLoad = .51; this.rearLoad = .49;
-      this.skid = 0; this.collisionImpulse = 0; this.collisions = 0;
+      this.skid = 0; this.collisionImpulse = 0; this.collisions = 0; this.contacted = false;
       this.ax = 0; this.ay = 0; this.rearSlip = 0; this.frontSlip = 0;
       this.distance = 0; this._hitCooldown = 0; this._shiftCooldown = 0;
       this._reverseHold = 0; this._rearBreakaway = 0;
@@ -119,6 +131,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       this._hitCooldown = Math.max(0, this._hitCooldown - dt);
       this._shiftCooldown = Math.max(0, this._shiftCooldown - dt);
       this.collisionImpulse *= Math.exp(-7 * dt);
+      this.contacted = false;
       const s = Math.sin(this.heading), c = Math.cos(this.heading);
       let u = this.vx * s + this.vz * c;
       let v = this.vx * c - this.vz * s;
@@ -175,7 +188,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const lateralForce = frontLateral * Math.cos(this.steering) + rearLateral;
       let yawAcceleration = (frontArm * frontLateral * Math.cos(this.steering) - rearArm * rearLateral) / inertia;
       // Modest stability assistance helps catch slides without suppressing slip.
-      yawAcceleration -= this.yawRate * (.70 + (handbrake ? 0 : .20));
+      const catching = !handbrake && steer * this.yawRate < 0 && this._rearBreakaway > .12;
+      yawAcceleration -= this.yawRate * (.70 + (handbrake ? 0 : .20) + (catching ? 1.25 : 0));
       this.yawRate += yawAcceleration * dt;
       const kinematicYaw = u / wheelbase * Math.tan(this.steering);
       const lowSpeedBlend = 1 - clamp((Math.abs(u) - 1.0) / 3.0, 0, 1);
@@ -222,7 +236,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             if (penetration < depth) { depth = penetration; const sign = projection >= 0 ? 1 : -1; nx = ax * sign; nz = az * sign; }
           }
           if (!overlap) continue;
-          touched = true;
+          touched = this.contacted = true;
           this.x += nx * (depth + .003); this.z += nz * (depth + .003);
           const velocityInto = this.vx * nx + this.vz * nz;
           if (velocityInto < 0) {
@@ -241,7 +255,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     }
     snapshot() {
-      return {x:this.x,z:this.z,heading:this.heading,vx:this.vx,vz:this.vz,speed:this.speed,forwardSpeed:this.forwardSpeed,yawRate:this.yawRate,slipAngle:this.slipAngle,steering:this.steering,rpm:this.rpm,gear:this.gear,roll:this.roll,pitch:this.pitch,skid:this.skid,collisions:this.collisions,collisionImpulse:this.collisionImpulse};
+      return {x:this.x,z:this.z,heading:this.heading,vx:this.vx,vz:this.vz,speed:this.speed,forwardSpeed:this.forwardSpeed,yawRate:this.yawRate,slipAngle:this.slipAngle,steering:this.steering,rpm:this.rpm,gear:this.gear,roll:this.roll,pitch:this.pitch,skid:this.skid,collisions:this.collisions,collisionImpulse:this.collisionImpulse,contacted:this.contacted};
     }
   }
   global.DriftPhysics = DriftPhysics;
@@ -738,6 +752,122 @@ window.createParkedCar = function createParkedCar(THREE, color=0x25363e) {
 
 </script>
 <script>
+
+const LINK_SECONDS = 1.4;
+const SETTLE_SECONDS = .24;
+const practiceCourse = {
+  entry: {z:-17, minX:-18, maxX:-12},
+  slide: {minX:-23, maxX:-15, minZ:-14, maxZ:-8},
+  exit: {z:-7.5, minX:-27, maxX:-17},
+};
+
+class DriftChain {
+  constructor() { this.reset(); }
+  reset() {
+    this.clear();
+    this.recovering = false;
+    this.recovery = 0;
+    this.scoring = false;
+    this.controlled = false;
+    this.event = '';
+    this.banked = 0;
+  }
+  clear() {
+    this.points = 0;
+    this.duration = 0;
+    this.grace = 0;
+    this.settled = 0;
+    this.multiplier = 1;
+  }
+  step(dt, car, handbrake) {
+    this.event = '';
+    this.banked = 0;
+    this.scoring = false;
+    const angle = Math.abs(car.slipAngle);
+    this.controlled = !handbrake && !car.contacted && car.forwardSpeed >= 1 &&
+      angle <= .10 && Math.abs(car.yawRate) <= .45;
+    const invalid = car.contacted ? 'contact' :
+      car.speed > 2 && (angle >= 1.24 || car.forwardSpeed <= 0) ? 'uncontrolled' : '';
+    if (invalid) {
+      if (!this.recovering || this.points > 0) {
+        this.event = this.points > 0 ? invalid + '-lost' : invalid;
+      }
+      this.recovering = true;
+      this.recovery = 0;
+      this.clear();
+      return;
+    }
+    if (this.recovering) {
+      this.recovery = this.controlled ? this.recovery + dt : 0;
+      if (this.recovery >= SETTLE_SECONDS) this.recovering = false;
+      return;
+    }
+    this.scoring = car.forwardSpeed > 2 && car.speed > 4.5 && car.skid > .22 && angle > .13;
+    if (this.scoring) {
+      this.duration += dt;
+      this.grace = LINK_SECONDS;
+      this.settled = 0;
+      this.multiplier = Math.min(4, 1 + Math.floor(this.duration / 2) * .5);
+      this.points += dt * car.speed * angle * 12 * this.multiplier;
+    } else if (this.points > 0) {
+      this.grace -= dt;
+      this.settled = this.controlled ? this.settled + dt : 0;
+      if (this.grace < 1e-9) {
+        this.banked = this.settled >= SETTLE_SECONDS ? Math.floor(this.points) : 0;
+        this.event = this.banked ? 'banked' : this.settled >= SETTLE_SECONDS ? 'too-short' : 'unsettled';
+        this.clear();
+      }
+    }
+  }
+}
+
+class CornerLesson {
+  constructor() { this.reset(); }
+  reset() {
+    this.stage = 'entry';
+    this.previous = null;
+    this.clipped = false;
+    this.exited = false;
+    this.banked = false;
+  }
+  step(car, chain) {
+    const last = this.previous;
+    this.previous = {x:car.x,z:car.z};
+    if (!last || this.stage === 'complete' || this.stage.startsWith('missed') || this.stage === 'contact') return;
+    if (car.contacted) {
+      this.stage = 'contact';
+      return;
+    }
+    const crosses = gate => last.z < gate.z && car.z >= gate.z;
+    const inside = gate => {
+      const x = last.x + (car.x - last.x) * (gate.z - last.z) / (car.z - last.z);
+      return x >= gate.minX && x <= gate.maxX;
+    };
+    const {entry, slide, exit} = practiceCourse;
+    if (this.stage === 'entry' && crosses(entry)) this.stage = inside(entry) && car.forwardSpeed > 2 ? 'slide' : 'missed-entry';
+    if (this.stage === 'slide' && chain.scoring && car.x >= slide.minX && car.x <= slide.maxX &&
+        car.z >= slide.minZ && car.z <= slide.maxZ) {
+      this.clipped = true;
+      this.stage = 'exit';
+    }
+    if (!this.clipped && crosses(exit) && this.stage !== 'missed-entry') this.stage = 'missed-slide';
+    if (!this.clipped) return;
+    if (chain.event === 'unsettled' || chain.event === 'too-short' || chain.event === 'uncontrolled-lost') {
+      this.stage = 'missed-exit';
+      return;
+    }
+    if (crosses(exit) && !this.exited) {
+      this.exited = inside(exit) && chain.controlled;
+      if (!this.exited) {
+        this.stage = 'missed-exit';
+        return;
+      }
+    }
+    this.banked ||= chain.banked > 0;
+    if (this.exited && this.banked) this.stage = 'complete';
+  }
+}
+
 /* After Hours — a self-contained garage session. All art is procedural. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -884,6 +1014,35 @@ function batchEnvironment(){
  for(const b of buckets.values()){const p=new Float32Array(b.count*3),n=new Float32Array(b.count*3),u=new Float32Array(b.count*2);let offset=0;for(const g of b.parts){p.set(g.attributes.position.array,offset*3);if(g.attributes.normal)n.set(g.attributes.normal.array,offset*3);if(g.attributes.uv)u.set(g.attributes.uv.array,offset*2);offset+=g.attributes.position.count;g.dispose();}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.computeBoundingSphere();const m=new THREE.Mesh(g,b.material);m.castShadow=b.cast;m.receiveShadow=b.receive;environment.add(m);}
 }
 batchEnvironment();
+
+function createPracticePaint() {
+  const guide = canvas(1024,1024), pen = guide.getContext('2d');
+  pen.setTransform(1024/W,0,0,1024/L,512,512);
+  const {entry, slide, exit} = practiceCourse;
+  pen.fillStyle = '#e4ae4b2d';
+  pen.fillRect(slide.minX,slide.minZ,slide.maxX-slide.minX,slide.maxZ-slide.minZ);
+  pen.strokeStyle = '#f9c466'; pen.lineWidth = .15; pen.setLineDash([.42,.32]);
+  pen.strokeRect(slide.minX,slide.minZ,slide.maxX-slide.minX,slide.maxZ-slide.minZ);
+  pen.setLineDash([]);
+  for (const [gate, text, color] of [[entry,'TURN IN','#ffe1a4'],[exit,'GRIP EXIT','#d7f796']]) {
+    pen.fillStyle = color;
+    pen.fillRect(gate.minX,gate.z-.09,gate.maxX-gate.minX,.18);
+    pen.save();
+    pen.translate((gate.minX+gate.maxX)/2,gate.z+1.18);
+    pen.rotate(Math.PI); pen.font = 'bold 0.91px Arial'; pen.textAlign = 'center';
+    pen.fillText(text,0,0);
+    pen.restore();
+  }
+  const material = new THREE.MeshBasicMaterial({map:texture(guide),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+  const paint = new THREE.Mesh(new THREE.PlaneGeometry(W,L),material);
+  paint.rotation.x = -Math.PI/2;
+  paint.position.y = .021;
+  paint.visible = false;
+  scene.add(paint);
+  return paint;
+}
+const practicePaint = createPracticePaint();
+
 const car=createRX7(THREE);scene.add(car.group);
 const physics=new DriftPhysics(spawn),sound=new GarageAudio();
 // A soft contact shadow anchors the car independently of the moving shadow map.
@@ -901,45 +1060,301 @@ const mirror=new THREE.Mesh(new THREE.PlaneGeometry(W,L),mirrorMat);mirror.rotat
 
 // Bounded geometry pools: skid marks and smoke never create unbounded objects.
 const maxSkids=1800,skidPositions=new Float32Array(maxSkids*18),skidGeo=new THREE.BufferGeometry();skidGeo.setAttribute('position',new THREE.BufferAttribute(skidPositions,3).setUsage(THREE.DynamicDrawUsage));skidGeo.setDrawRange(0,0);
-const skidMesh=new THREE.Mesh(skidGeo,new THREE.MeshBasicMaterial({color:0x101a1e,transparent:true,opacity:.40,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3}));skidMesh.frustumCulled=false;scene.add(skidMesh);let skidIndex=0,skidCount=0,lastTire=[null,null];
+const skidMesh=new THREE.Mesh(skidGeo,new THREE.MeshBasicMaterial({color:0x101a1e,transparent:true,opacity:.51,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3}));skidMesh.frustumCulled=false;scene.add(skidMesh);let skidIndex=0,skidCount=0,lastTire=[null,null];
 function addSkid(a,b,width){const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<.035||len>2.5)return;const nx=-dz/len*width,nz=dx/len*width,i=skidIndex*18,y=.024;skidPositions.set([a.x+nx,y,a.z+nz,a.x-nx,y,a.z-nz,b.x+nx,y,b.z+nz,b.x+nx,y,b.z+nz,a.x-nx,y,a.z-nz,b.x-nx,y,b.z-nz],i);skidIndex=(skidIndex+1)%maxSkids;skidCount=Math.min(skidCount+1,maxSkids);skidGeo.setDrawRange(0,skidCount*6);skidGeo.attributes.position.needsUpdate=true;}
-const smokeCount=90,smokeGeo=new THREE.BufferGeometry(),smokePos=new Float32Array(smokeCount*3),smokeAlpha=new Float32Array(smokeCount),smokeSize=new Float32Array(smokeCount),smokeData=[];
+const smokeCount=112,smokeGeo=new THREE.BufferGeometry(),smokePos=new Float32Array(smokeCount*3),smokeAlpha=new Float32Array(smokeCount),smokeSize=new Float32Array(smokeCount),smokeData=[];
 for(let i=0;i<smokeCount;i++)smokeData.push({life:0,x:0,y:0,z:0,vx:0,vz:0,size:0});
 smokeGeo.setAttribute('position',new THREE.BufferAttribute(smokePos,3));smokeGeo.setAttribute('aAlpha',new THREE.BufferAttribute(smokeAlpha,1));smokeGeo.setAttribute('aSize',new THREE.BufferAttribute(smokeSize,1));
 const smokeMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.NormalBlending,uniforms:{uScale:{value:innerHeight}},vertexShader:`attribute float aAlpha;attribute float aSize;uniform float uScale;varying float vAlpha;void main(){vAlpha=aAlpha;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(aSize*uScale/-p.z,1.,240.);}`,fragmentShader:`varying float vAlpha;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d*d),2.)*vAlpha;gl_FragColor=vec4(.64,.71,.72,a);}`});
 const smoke=new THREE.Points(smokeGeo,smokeMat);smoke.frustumCulled=false;scene.add(smoke);let smokeNext=0,smokeEmit=0;
 
-let running=false,paused=false,muted=false,cameraMode=0,sessionScore=0,best=0,chain=0,chainTime=0,chainGrace=0,toastUntil=0,bankUntil=0,elapsed=0,lastCollisions=0;
-try{best=Number(localStorage.getItem('after-hours-best-v1'))||0;muted=localStorage.getItem('after-hours-muted-v1')==='1';}catch(e){}
-sound.setMuted(muted);
-const keys=new Set(),touch={left:false,right:false,throttle:false,brake:false,handbrake:false};let currentInput={throttle:0,brake:0,steer:0,handbrake:false};
-function clearInput(){keys.clear();for(const k of Object.keys(touch))touch[k]=false;document.querySelectorAll('.touch-button').forEach(e=>e.classList.remove('held'));}
-function toast(text,seconds=2){$('toast').textContent=text;toastUntil=performance.now()+seconds*1000;$('toast').style.opacity='1';}
-function muteUI(){$('soundLabel').textContent=muted?'MUTED':'SOUND ON';$('mute').setAttribute('aria-pressed',String(muted));$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');$('soundIcon').querySelector('.waves').setAttribute('d',muted?'M17 9l5 6M22 9l-5 6':'M16 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14');}muteUI();
-function toggleMute(){muted=!muted;sound.setMuted(muted);if(running&&!paused)sound.start().catch(()=>{});try{localStorage.setItem('after-hours-muted-v1',muted?'1':'0');}catch(e){}muteUI();}
-function begin(){if(running&&!paused)return;running=true;paused=false;$('welcome').classList.add('hidden');$('modal').classList.add('hidden');clearInput();sound.start().then(ok=>{if(!ok)toast('SOUND UNAVAILABLE · DRIVING IS READY');});lastTime=performance.now();toast(matchMedia('(pointer:coarse),(max-width:850px)').matches?'BUILD SPEED · TAP E-BRAKE · COUNTERSTEER':'BUILD SPEED · TAP SPACE · COUNTERSTEER',3.8);}
-function pause(show){if(!running){if(show){$('modal').classList.remove('hidden');paused=true;}else{$('modal').classList.add('hidden');paused=false;}return;}paused=show;clearInput();$('modal').classList.toggle('hidden',!show);if(!show)sound.start().catch(()=>{});sound.update(0,physics,currentInput,paused);lastTime=performance.now();}
-let camHeading=spawn.heading,camPosition=new THREE.Vector3(),camTarget=new THREE.Vector3();
-function restart(){physics.reset(spawn);sessionScore=chain=chainTime=chainGrace=elapsed=lastCollisions=bankUntil=0;accumulator=0;wheelAngle=0;smokeEmit=0;$('chain').style.opacity='0';$('chainValue').textContent='0';$('multiplier').textContent='×1.0';$('chainBar').style.width='0%';skidCount=skidIndex=0;skidGeo.setDrawRange(0,0);lastTire=[null,null];smokeData.forEach(p=>p.life=0);clearInput();camHeading=spawn.heading;cameraSnap=true;if(running){paused=false;$('modal').classList.add('hidden');sound.start().catch(()=>{});}toast('FRESH TIRES. FRESH START.');}
-function cycleCamera(){cameraMode=(cameraMode+1)%3;cameraSnap=true;toast(['CHASE CAMERA','WIDE CAMERA','BONNET CAMERA'][cameraMode],1.5);}
-$('start').addEventListener('click',begin);$('mute').addEventListener('click',toggleMute);$('restart').addEventListener('click',restart);$('camera').addEventListener('click',cycleCamera);$('help').addEventListener('click',()=>pause(!paused));$('closeModal').addEventListener('click',()=>pause(false));$('resume').addEventListener('click',()=>running?pause(false):begin());
-addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab'].includes(e.code)&&e.code!=='Tab')e.preventDefault();if(e.repeat)return;if(e.code==='KeyM'){toggleMute();return;}if(e.code==='KeyR'){restart();return;}if(e.code==='KeyC'){cycleCamera();return;}if(e.code==='Escape'){pause(!paused);return;}if(e.code==='Enter'&&!running){begin();return;}if(running&&!paused)keys.add(e.code);});
-addEventListener('keyup',e=>keys.delete(e.code));
-for(const btn of document.querySelectorAll('[data-control]')){const key=btn.dataset.control;btn.addEventListener('pointerdown',e=>{e.preventDefault();if(!running||paused)return;btn.setPointerCapture(e.pointerId);touch[key]=true;btn.classList.add('held');});const up=e=>{touch[key]=false;btn.classList.remove('held');};btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);}
-addEventListener('blur',()=>{clearInput();if(running&&!paused)pause(true);});document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();if(running&&!paused)pause(true);}});
-function input(){return{throttle:(keys.has('KeyW')||keys.has('ArrowUp')||touch.throttle)?1:0,brake:(keys.has('KeyS')||keys.has('ArrowDown')||touch.brake)?1:0,steer:((keys.has('KeyA')||keys.has('ArrowLeft')||touch.left)?1:0)-((keys.has('KeyD')||keys.has('ArrowRight')||touch.right)?1:0),handbrake:keys.has('Space')||touch.handbrake};}
+const chain = new DriftChain(), lesson = new CornerLesson();
+const neutral = {throttle:0,brake:0,steer:0,handbrake:false};
+const view = $('view'), modal = $('modal'), welcome = $('welcome');
+const background = [document.querySelector('.tools'), $('touch'), view];
+const keys = new Set(), touch = new Map();
+const driveKeys = new Set(['KeyW','ArrowUp','KeyS','ArrowDown','KeyA','ArrowLeft','KeyD','ArrowRight','Space']);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let running = false, paused = false, muted = false, cameraMode = 0, mode = 'free';
+let sessionScore = 0, best = 0, toastUntil = 0, bankUntil = 0, elapsed = 0;
+let currentInput = neutral, focusBeforePause = null;
+let orbit = null, orbitYaw = 0;
+let camHeading = spawn.heading;
+const camPosition = new THREE.Vector3(), camTarget = new THREE.Vector3();
 
-function updateScore(dt){const drifting=physics.speed>4.5&&physics.skid>.22&&Math.abs(physics.slipAngle)>.13&&Math.abs(physics.slipAngle)<1.35;const collision=physics.collisions>lastCollisions;lastCollisions=physics.collisions;
- if(collision&&physics.collisionImpulse>1){chain=chainTime=chainGrace=0;toast('CONTACT · CHAIN LOST',1.4);}
- if(drifting&&!collision){chainTime+=dt;chainGrace=1.4;const mult=Math.min(4,1+Math.floor(chainTime/2)*.5);chain+=dt*physics.speed*Math.abs(physics.slipAngle)*12*mult;$('chainLabel').textContent=Math.abs(physics.slipAngle)>.45?'ON THE LIMIT':'HOLD THE SLIDE';$('chainValue').textContent=Math.floor(chain).toLocaleString();$('multiplier').textContent='×'+mult.toFixed(1);$('chainBar').style.width='100%';$('chain').style.opacity='1';}
- else if(chain>0){chainGrace-=dt;$('chainBar').style.width=Math.max(0,chainGrace/1.4*100)+'%';if(chainGrace<=0){const bank=Math.floor(chain);sessionScore+=bank;if(sessionScore>best){best=sessionScore;try{localStorage.setItem('after-hours-best-v1',String(best));}catch(e){}}$('chainLabel').textContent='CLEAN EXIT · BANKED';$('chainValue').textContent='+'+bank.toLocaleString();$('multiplier').textContent='';bankUntil=performance.now()+1300;chain=chainTime=0;}}
- else if(performance.now()>bankUntil)$('chain').style.opacity='0';
+try {
+  const storedBest = Number(localStorage.getItem('after-hours-best-v1'));
+  best = Number.isSafeInteger(storedBest) && storedBest > 0 ? storedBest : 0;
+  muted = localStorage.getItem('after-hours-muted-v1') === '1';
+} catch (error) {}
+sound.setMuted(muted);
+
+function clearInput() {
+  keys.clear();
+  touch.clear();
+  currentInput = neutral;
+  document.querySelectorAll('.touch-button.held').forEach(button => button.classList.remove('held'));
 }
+function toast(text, seconds = 2) {
+  $('toast').textContent = text;
+  toastUntil = performance.now() + seconds * 1000;
+  $('toast').style.opacity = '1';
+}
+function muteUI() {
+  $('soundLabel').textContent = muted ? 'MUTED' : 'SOUND ON';
+  $('mute').setAttribute('aria-pressed', String(muted));
+  $('mute').setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
+  $('soundIcon').querySelector('.waves').setAttribute('d',muted?'M17 9l5 6M22 9l-5 6':'M16 8c3 2 3 6 0 8M18 5c5 4 5 10 0 14');
+}
+muteUI();
+function toggleMute() {
+  muted = !muted;
+  sound.setMuted(muted);
+  if (running && !paused) sound.start().catch(() => {});
+  try { localStorage.setItem('after-hours-muted-v1', muted ? '1' : '0'); } catch (error) {}
+  muteUI();
+}
+function viewState() {
+  welcome.classList.toggle('hidden', running || paused);
+  modal.classList.toggle('hidden', !paused);
+  for (const area of background) area.inert = paused || !running;
+  view.classList.toggle('orbit-ready', running && !paused && cameraMode !== 2);
+}
+function setMode(next) {
+  mode = next;
+  document.body.classList.toggle('practice', next === 'practice');
+  $('lessonStatus').classList.toggle('hidden', next !== 'practice');
+  $('modeLabel').textContent = next === 'practice' ? 'B2 / PRACTICE CORNER' : 'B2 / FREE SESSION';
+  $('scoreLabel').textContent = next === 'practice' ? 'PRACTICE SCORE' : 'SESSION SCORE';
+  $('switchMode').textContent = next === 'practice' ? 'FREE SESSION' : 'PRACTICE CORNER';
+}
+function begin(next = 'free') {
+  if (running && !paused && mode === next) return;
+  const changedMode = mode !== next;
+  setMode(next);
+  running = true;
+  paused = false;
+  focusBeforePause = null;
+  if (changedMode) resetSession();
+  clearInput();
+  viewState();
+  view.focus({preventScroll:true});
+  sound.start().then(ok => { if (!ok && running && !paused) toast('SOUND UNAVAILABLE · DRIVING IS READY'); });
+  lastTime = performance.now();
+  if (mode === 'free') {
+    toast(matchMedia('(pointer:coarse),(max-width:850px)').matches ?
+      'TURN IN · TAP E-BRAKE · COUNTERSTEER' : 'TURN IN · TAP SPACE · COUNTERSTEER', 3.5);
+  }
+}
+function pause(show) {
+  if (paused === show) return;
+  if (show) focusBeforePause = document.activeElement;
+  paused = show;
+  clearInput();
+  endOrbit(true);
+  viewState();
+  if (show) $('resume').focus({preventScroll:true});
+  else {
+    if (running) sound.start().catch(() => {});
+    const restore = focusBeforePause;
+    const destination = restore && restore !== document.body && !restore.closest('[inert], .hidden') ?
+      restore : running ? view : $('start');
+    destination.focus({preventScroll:true});
+    focusBeforePause = null;
+  }
+  sound.update(0, physics, currentInput, paused || !running);
+  lastTime = performance.now();
+}
+function resetSession() {
+  physics.reset(spawn);
+  chain.reset();
+  lesson.reset();
+  sessionScore = elapsed = bankUntil = accumulator = wheelAngle = smokeEmit = 0;
+  $('chain').style.opacity = '0';
+  $('chainValue').textContent = '0';
+  $('multiplier').textContent = '';
+  $('chainBar').style.width = '0%';
+  $('toast').style.opacity = '0';
+  toastUntil = 0;
+  skidCount = skidIndex = 0;
+  skidGeo.setDrawRange(0,0);
+  lastTire = [null,null];
+  smokeData.forEach(p => p.life = 0);
+  smokeAlpha.fill(0);
+  smokeGeo.attributes.aAlpha.needsUpdate = true;
+  clearInput();
+  endOrbit(true);
+  camHeading = spawn.heading;
+  cameraSnap = true;
+  paintLesson();
+}
+function restart() {
+  resetSession();
+  if (paused) pause(false);
+  if (mode === 'free') toast('SESSION RESTARTED');
+}
+function cycleCamera() {
+  cameraMode = (cameraMode + 1) % 3;
+  endOrbit(true);
+  cameraSnap = true;
+  viewState();
+  toast(['CHASE CAMERA','WIDE CAMERA','BONNET CAMERA'][cameraMode], 1.5);
+}
+$('start').addEventListener('click', () => begin('free'));
+$('practiceStart').addEventListener('click', () => begin('practice'));
+$('switchMode').addEventListener('click', () => begin(mode === 'free' ? 'practice' : 'free'));
+$('mute').addEventListener('click', toggleMute);
+$('restart').addEventListener('click', restart);
+$('camera').addEventListener('click', cycleCamera);
+$('help').addEventListener('click', () => pause(true));
+$('closeModal').addEventListener('click', () => pause(false));
+$('resume').addEventListener('click', () => running ? pause(false) : begin());
+view.tabIndex = -1;
+viewState();
+
+addEventListener('keydown', event => {
+  const code = event.code;
+  if (code === 'Tab' && paused) {
+    const buttons = [...modal.querySelectorAll('button')];
+    const index = buttons.indexOf(document.activeElement);
+    if (index < 0 || (event.shiftKey ? index === 0 : index === buttons.length - 1)) {
+      event.preventDefault();
+      buttons[event.shiftKey ? buttons.length - 1 : 0].focus();
+    }
+    return;
+  }
+  if (code === 'Escape') {
+    if (!event.repeat) pause(!paused);
+    return;
+  }
+  const button = event.target.closest?.('button, a[href], input, select, textarea');
+  if (button && (code === 'Space' || code === 'Enter')) return;
+  if (code === 'Enter' && !running && !paused && !event.repeat) {
+    begin();
+    return;
+  }
+  if (!running || paused) return;
+  if (driveKeys.has(code)) {
+    event.preventDefault();
+    keys.add(code);
+    return;
+  }
+  if (event.repeat) return;
+  if (code === 'KeyM') toggleMute();
+  if (code === 'KeyR') restart();
+  if (code === 'KeyC') cycleCamera();
+});
+addEventListener('keyup', event => keys.delete(event.code));
+for (const button of document.querySelectorAll('[data-control]')) {
+  button.addEventListener('pointerdown', event => {
+    if (!running || paused || event.button !== 0) return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    touch.set(event.pointerId, button);
+    button.classList.add('held');
+  });
+  const release = event => {
+    touch.delete(event.pointerId);
+    if (![...touch.values()].includes(button)) button.classList.remove('held');
+  };
+  for (const action of ['pointerup','pointercancel','lostpointercapture']) button.addEventListener(action, release);
+}
+function suspendDriving() {
+  clearInput();
+  if (running && !paused) pause(true);
+}
+addEventListener('blur', suspendDriving);
+document.addEventListener('visibilitychange', () => { if (document.hidden) suspendDriving(); });
+function input() {
+  const action = (name, ...codes) => Number(codes.some(code => keys.has(code)) ||
+    [...touch.values()].some(button => button.dataset.control === name));
+  return {
+    throttle:action('throttle','KeyW','ArrowUp'),
+    brake:action('brake','KeyS','ArrowDown'),
+    steer:action('left','KeyA','ArrowLeft') - action('right','KeyD','ArrowRight'),
+    handbrake:!!action('handbrake','Space'),
+  };
+}
+
+function endOrbit(reset = false) {
+  const id = orbit?.id;
+  orbit = null;
+  view.classList.remove('orbit-drag');
+  if (id != null && view.hasPointerCapture(id)) view.releasePointerCapture(id);
+  if (reset || reducedMotion.matches) orbitYaw = 0;
+}
+view.addEventListener('pointerdown', event => {
+  if (!running || paused || cameraMode === 2 || orbit || event.button !== 0 || event.pointerType !== 'mouse') return;
+  view.setPointerCapture(event.pointerId);
+  orbit = {id:event.pointerId,x:event.clientX,yaw:orbitYaw};
+  view.classList.add('orbit-drag');
+});
+view.addEventListener('pointermove', event => {
+  if (orbit?.id === event.pointerId) orbitYaw = clamp(orbit.yaw + (orbit.x - event.clientX)*.009,-Math.PI,Math.PI);
+});
+for (const action of ['pointerup','pointercancel','lostpointercapture']) {
+  view.addEventListener(action, event => { if (orbit?.id === event.pointerId) endOrbit(); });
+}
+
+const lessonCopy = {
+  entry:'Approach the turn-in line at about 30 km/h.',
+  slide:'Turn right into the marked zone and tap the handbrake.',
+  exit:'Countersteer and roll through the green exit.',
+  complete:'Corner complete. Restart to practice again.',
+  'missed-entry':'Turn-in line missed. Restart to retry.',
+  'missed-slide':'Slide zone missed. Restart to retry.',
+  'missed-exit':'Grip exit missed. Restart to retry.',
+  contact:'Contact. Restart for a clean run.',
+};
+function paintLesson() {
+  const element = $('lessonStatus');
+  if (element.textContent !== lessonCopy[lesson.stage]) element.textContent = lessonCopy[lesson.stage];
+}
+function paintChain() {
+  const {points, multiplier, grace, scoring, banked} = chain;
+  if (banked || points > 0) {
+    $('chainLabel').textContent = banked ? 'CLEAN EXIT · BANKED' : scoring ? 'SCORING DRIFT' : 'RECOVER TO BANK';
+    $('chainValue').textContent = (banked ? '+' : '') + (banked || Math.floor(points)).toLocaleString();
+    $('multiplier').textContent = banked ? '' : '×' + multiplier.toFixed(1);
+    $('chainBar').style.width = Math.max(0,grace/LINK_SECONDS*100) + '%';
+    $('chain').style.opacity = '1';
+  } else if (performance.now() >= bankUntil) $('chain').style.opacity = '0';
+}
+function stepSession(controls) {
+  const dt = 1/120;
+  physics.update(dt, controls, obstacles);
+  chain.step(dt, physics, controls.handbrake);
+  if (chain.banked) {
+    sessionScore += chain.banked;
+    bankUntil = performance.now() + 1300;
+    if (mode === 'free' && sessionScore > best) {
+      best = sessionScore;
+      try { localStorage.setItem('after-hours-best-v1', String(best)); } catch (error) {}
+    }
+  }
+  if (chain.event === 'contact' || chain.event === 'contact-lost') {
+    bankUntil = 0;
+    toast(chain.event === 'contact-lost' ? 'CONTACT · CHAIN LOST' : 'CONTACT', 1.4);
+  }
+  if (chain.event === 'uncontrolled-lost' || chain.event === 'unsettled' || chain.event === 'too-short') {
+    bankUntil = 0;
+    toast(chain.event === 'too-short' ? 'SLIDE TOO SHORT' : 'EXIT UNSETTLED · CHAIN LOST', 1.4);
+  }
+  if (mode === 'practice') {
+    lesson.step(physics, chain);
+    paintLesson();
+  }
+  paintChain();
+  elapsed += dt;
+  simSteps++;
+}
+
 function effects(dt){const s=Math.sin(physics.heading),c=Math.cos(physics.heading);const tires=[{x:physics.x-c*.79-s*1.225,z:physics.z+s*.79-c*1.225},{x:physics.x+c*.79-s*1.225,z:physics.z-s*.79-c*1.225}];
  const skid=physics.skid>.18&&physics.speed>2.5;
- for(let i=0;i<2;i++){if(skid&&lastTire[i])addSkid(lastTire[i],tires[i],.095);lastTire[i]=skid?tires[i]:null;}
- if(skid){smokeEmit+=dt*(14+physics.skid*26);while(smokeEmit>1){smokeEmit--;let p=smokeData[smokeNext++%smokeCount],t=tires[smokeNext%2];p.life=1.4;p.x=t.x;p.z=t.z;p.y=.23;p.vx=physics.vx*.08+(rnd()-.5)*.35;p.vz=physics.vz*.08+(rnd()-.5)*.35;p.size=.25;}}
- for(let i=0;i<smokeCount;i++){let p=smokeData[i];p.life=Math.max(0,p.life-dt);if(p.life>0){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=dt*.3;p.size+=dt*.68;}smokePos.set([p.x,p.y,p.z],i*3);smokeAlpha[i]=Math.min(1,p.life)*.13;smokeSize[i]=p.size;}
+ const haze=clamp((Math.abs(physics.rearSlip)-.12)*2.1,0,.65);
+ for(let i=0;i<2;i++){if(skid&&lastTire[i])addSkid(lastTire[i],tires[i],.112);lastTire[i]=skid?tires[i]:null;}
+ if(skid){smokeEmit+=dt*(12+physics.skid*26+haze*24);while(smokeEmit>1){smokeEmit--;let p=smokeData[smokeNext++%smokeCount],t=tires[smokeNext%2];p.life=1.25+haze*.45;p.x=t.x;p.z=t.z;p.y=.23;p.vx=physics.vx*.08+(rnd()-.5)*.35;p.vz=physics.vz*.08+(rnd()-.5)*.35;p.size=.28;}}
+ for(let i=0;i<smokeCount;i++){let p=smokeData[i];p.life=Math.max(0,p.life-dt);if(p.life>0){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=dt*.3;p.size+=dt*.68;}smokePos[i*3]=p.x;smokePos[i*3+1]=p.y;smokePos[i*3+2]=p.z;smokeAlpha[i]=Math.min(1,p.life)*.27;smokeSize[i]=p.size;}
  for(const a of Object.values(smokeGeo.attributes))a.needsUpdate=true;
 }
 let cameraSnap=true,wheelAngle=0;
@@ -950,33 +1365,44 @@ function updateVisuals(dt){car.group.position.set(physics.x,0,physics.z);car.gro
  contact.position.set(physics.x,.016,physics.z);contact.rotation.z=physics.heading;
  const sn=Math.sin(physics.heading),cs=Math.cos(physics.heading);headPool.position.set(physics.x+sn*6.1,.019,physics.z+cs*6.1);headPool.rotation.z=physics.heading;
  const snapThisFrame=cameraSnap;let hd=Math.atan2(Math.sin(physics.heading-camHeading),Math.cos(physics.heading-camHeading));camHeading+=hd*(1-Math.exp(-dt*(cameraMode===2?18:4.7)));if(cameraSnap)camHeading=physics.heading;
- const s=Math.sin(camHeading),c=Math.cos(camHeading),speed=physics.speed;
- if(cameraMode===2){desired.set(physics.x+sn*1.15,1.12,physics.z+cs*1.15);target.set(physics.x+sn*13,1.07,physics.z+cs*13);}else{let distance=cameraMode===1?10.2:7.4;desired.set(physics.x-s*distance+c*.65,cameraMode===1?4.7:3.15,physics.z-c*distance-s*.65);target.set(physics.x+s*(2.7+speed*.07),.9,physics.z+c*(2.7+speed*.07));cameraCollision(new THREE.Vector3(physics.x,1.2,physics.z),desired);}
+ if (!orbit) orbitYaw *= Math.exp(-dt*5);
+ const cameraHeading=camHeading+orbitYaw;
+ const s=Math.sin(cameraHeading),c=Math.cos(cameraHeading),speed=physics.speed;
+ if(cameraMode===2){desired.set(physics.x+sn*1.15,1.12,physics.z+cs*1.15);target.set(physics.x+sn*13,1.07,physics.z+cs*13);}else{let distance=cameraMode===1?10.2:7.4;desired.set(physics.x-s*distance+c*.65,cameraMode===1?4.7:3.15,physics.z-c*distance-s*.65);const lead=(2.7+speed*.07)*(1-Math.min(1,Math.abs(orbitYaw)*2));target.set(physics.x+sn*lead,.9,physics.z+cs*lead);cameraCollision(new THREE.Vector3(physics.x,1.2,physics.z),desired);}
  if(cameraSnap){camPosition.copy(desired);camTarget.copy(target);cameraSnap=false;}else{camPosition.lerp(desired,1-Math.exp(-dt*11));camTarget.lerp(target,1-Math.exp(-dt*15));}
  camera.position.copy(camPosition);camera.lookAt(camTarget);const wantFov=(innerWidth<600?70:59)+(cameraMode===2?6:0)+Math.min(5,speed*.15);camera.fov=snapThisFrame?wantFov:camera.fov+(wantFov-camera.fov)*(1-Math.exp(-dt*3));camera.updateProjectionMatrix();
  // Texel-sized shadow following avoids subpixel crawling across the concrete.
  const snapX=Math.round(physics.x*32)/32,snapZ=Math.round(physics.z*32)/32;sun.position.set(snapX-14,24,snapZ-10);sun.target.position.set(snapX,0,snapZ);
 }
 const mg=$('map').getContext('2d');
-function drawMap(){mg.clearRect(0,0,260,266);mg.save();mg.translate(130,133);const k=2.6;mg.scale(k,k);mg.strokeStyle='#a3b3b155';mg.lineWidth=.7;mg.strokeRect(-38,-46,76,92);mg.fillStyle='#91a4a526';mg.fillRect(-5.5,-14.7,11,29.4);mg.strokeStyle='#bac7b94d';mg.setLineDash([1.8,2.3]);mg.beginPath();mg.moveTo(-16,-31);mg.lineTo(-16,31);mg.quadraticCurveTo(0,40,16,31);mg.lineTo(16,-31);mg.quadraticCurveTo(0,-40,-16,-31);mg.stroke();mg.setLineDash([]);mg.fillStyle='#bdc6bf99';for(const o of obstacles){if(o.type==='column')mg.fillRect(-o.x-.9,-o.z-.9,1.8,1.8);}mg.translate(-physics.x,-physics.z);mg.rotate(-physics.heading);mg.fillStyle='#ff694e';mg.shadowColor='#ff694e';mg.shadowBlur=5;mg.beginPath();mg.moveTo(0,-3.3);mg.lineTo(2.3,2.5);mg.lineTo(0,1.6);mg.lineTo(-2.3,2.5);mg.closePath();mg.fill();mg.restore();}
+function drawMap(){mg.clearRect(0,0,260,266);mg.save();mg.translate(130,133);const k=2.6;mg.scale(k,k);mg.strokeStyle='#a3b3b155';mg.lineWidth=.7;mg.strokeRect(-38,-46,76,92);mg.fillStyle='#91a4a526';mg.fillRect(-5.5,-14.7,11,29.4);mg.strokeStyle='#bac7b94d';mg.setLineDash([1.8,2.3]);mg.beginPath();mg.moveTo(-16,-31);mg.lineTo(-16,31);mg.quadraticCurveTo(0,40,16,31);mg.lineTo(16,-31);mg.quadraticCurveTo(0,-40,-16,-31);mg.stroke();mg.setLineDash([]);
+ if (mode === 'practice') {
+   const {entry,slide,exit} = practiceCourse;
+   mg.fillStyle='#f9c46655';
+   mg.fillRect(slide.minX,slide.minZ,slide.maxX-slide.minX,slide.maxZ-slide.minZ);
+   for (const [gate,color] of [[entry,'#ffe1a4'],[exit,'#d7f796']]) {
+     mg.fillStyle=color;mg.fillRect(gate.minX,gate.z,gate.maxX-gate.minX,1);
+   }
+ }
+ mg.fillStyle='#bdc6bf99';for(const o of obstacles){if(o.type==='column')mg.fillRect(-o.x-.9,-o.z-.9,1.8,1.8);}mg.translate(-physics.x,-physics.z);mg.rotate(-physics.heading);mg.fillStyle='#ff694e';mg.shadowColor='#ff694e';mg.shadowBlur=5;mg.beginPath();mg.moveTo(0,-3.3);mg.lineTo(2.3,2.5);mg.lineTo(0,1.6);mg.lineTo(-2.3,2.5);mg.closePath();mg.fill();mg.restore();}
 let hudClock=0;
-function hud(dt){hudClock+=dt;if(hudClock<.05)return;hudClock=0;$('speed').textContent=String(Math.round(physics.speed*3.6)).padStart(3,'0');$('gear').textContent=physics.speed<.45&&!currentInput.throttle?'N':physics.forwardSpeed<-.25?'R':physics.gear;$('slip').textContent=String(Math.round(Math.abs(physics.slipAngle)*180/Math.PI)).padStart(2,'0')+'°';$('gripLabel').textContent=physics.skid>.22?'SLIDE':'GRIP';$('gripLabel').style.color=physics.skid>.22?'#d7f796':'#9eafb5';$('tachValue').style.strokeDashoffset=String(289*(1-clamp((physics.rpm-800)/7600,0,1)));$('score').textContent=String(sessionScore).padStart(6,'0');$('best').textContent=String(best).padStart(6,'0');drawMap();if(performance.now()>toastUntil)$('toast').style.opacity='0';}
+function hud(dt){hudClock+=dt;if(hudClock<.05)return;hudClock=0;$('speed').textContent=String(Math.round(physics.speed*3.6)).padStart(3,'0');$('gear').textContent=physics.speed<.45&&!currentInput.throttle?'N':physics.forwardSpeed<-.25?'R':physics.gear;$('slip').textContent=String(Math.round(Math.abs(physics.slipAngle)*180/Math.PI)).padStart(2,'0')+'°';$('gripLabel').textContent=chain.scoring?'SCORING':chain.recovering?'RECOVER':physics.skid>.22?'SLIDE':'GRIP';$('gripLabel').style.color=physics.skid>.22?'#d7f796':'#9eafb5';$('tachValue').style.strokeDashoffset=String(289*(1-clamp((physics.rpm-800)/7600,0,1)));$('score').textContent=String(sessionScore).padStart(6,'0');$('best').textContent=String(best).padStart(6,'0');drawMap();if(performance.now()>toastUntil)$('toast').style.opacity='0';}
 function render(){
  renderer.shadowMap.needsUpdate=true;camera.updateMatrixWorld();mirrorCam.position.copy(camera.position);mirrorCam.position.y=-camera.position.y;const look=new THREE.Vector3();camera.getWorldDirection(look);look.add(camera.position);look.y=-look.y;mirrorCam.up.set(0,-1,0);mirrorCam.lookAt(look);mirrorCam.projectionMatrix.copy(camera.projectionMatrix);mirrorCam.updateMatrixWorld();mirrorCam.matrixWorldInverse.copy(mirrorCam.matrixWorld).invert();textureMatrix.copy(biasMatrix).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse);
- floor.visible=false;mirror.visible=false;skidMesh.visible=false;contact.visible=false;headPool.visible=false;smoke.visible=false;
+ practicePaint.visible=false;floor.visible=false;mirror.visible=false;skidMesh.visible=false;contact.visible=false;headPool.visible=false;smoke.visible=false;
  renderer.clippingPlanes=[clipPlane];renderer.setRenderTarget(reflectionTarget);renderer.render(scene,mirrorCam);renderer.setRenderTarget(null);renderer.clippingPlanes=[];
- floor.visible=mirror.visible=skidMesh.visible=contact.visible=headPool.visible=smoke.visible=true;renderer.render(scene,camera);
+ practicePaint.visible=mode==='practice';floor.visible=mirror.visible=skidMesh.visible=contact.visible=headPool.visible=smoke.visible=true;renderer.render(scene,camera);
 }
 let lastTime=performance.now(),accumulator=0,frames=0,simSteps=0,frameTimes=[];
-function animate(now){requestAnimationFrame(animate);const rawDt=Math.max(0,(now-lastTime)/1000),dt=Math.min(.075,rawDt);lastTime=now;frames++;frameTimes.push(rawDt);if(frameTimes.length>120)frameTimes.shift();currentInput=running&&!paused?input():{throttle:0,brake:0,steer:0,handbrake:false};
- if(running&&!paused){accumulator+=dt;while(accumulator>=1/120){physics.update(1/120,currentInput,obstacles);updateScore(1/120);elapsed+=1/120;simSteps++;accumulator-=1/120;}effects(dt);}else accumulator=0;
+function animate(now){requestAnimationFrame(animate);const rawDt=Math.max(0,(now-lastTime)/1000),dt=Math.min(.075,rawDt);lastTime=now;frames++;frameTimes.push(rawDt);if(frameTimes.length>120)frameTimes.shift();currentInput=running&&!paused?input():neutral;
+ if(running&&!paused){accumulator+=dt;while(accumulator>=1/120){stepSession(currentInput);accumulator-=1/120;}effects(dt);}else accumulator=0;
  updateVisuals(running&&!paused?dt:0);sound.update(dt,physics,currentInput,!running||paused);hud(dt);render();
 }
 function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const rw=Math.min(768,Math.max(240,Math.floor(innerWidth*.48))),rh=Math.min(480,Math.max(200,Math.floor(innerHeight*.48)));reflectionTarget.setSize(rw,rh);mirrorMat.uniforms.resolution.value.set(rw,rh);smokeMat.uniforms.uScale.value=innerHeight;cameraSnap=true;}
 addEventListener('resize',resize);resize();updateVisuals(0);hud(1);
 $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause(true);toast('GRAPHICS PAUSED · RELOAD TO RESTORE',60);});
 // Read-only inspection plus deterministic stepping are exposed for regression checks.
-window.__garage={ready:true,physics,scene,camera,renderer,obstacles,sound,get state(){return{running,paused,muted,cameraMode,sessionScore,best,chain,elapsed,frames,simSteps,input:{...currentInput},physics:physics.snapshot(),averageFrame:frameTimes.reduce((a,b)=>a+b,0)/Math.max(1,frameTimes.length)};},restart,begin,pause,step(seconds,controls){clearInput();currentInput={...controls};for(let t=0;t<seconds;t+=1/120){physics.update(1/120,controls,obstacles);updateScore(1/120);effects(1/120);updateVisuals(1/120);elapsed+=1/120;}hud(1);},render};
+window.__garage={ready:true,physics,scene,camera,renderer,obstacles,sound,get state(){return{running,paused,muted,cameraMode,orbitYaw,mode,lesson:lesson.stage,sessionScore,best,chain:chain.points,scoring:chain.scoring,recovering:chain.recovering,elapsed,frames,simSteps,input:{...currentInput},physics:physics.snapshot(),averageFrame:frameTimes.reduce((a,b)=>a+b,0)/Math.max(1,frameTimes.length)};},restart,begin,pause,step(seconds,controls){clearInput();currentInput={...controls};for(let i=0;i<Math.min(14400,Math.round(seconds*120));i++){stepSession(currentInput);effects(1/120);updateVisuals(1/120);}hud(1);},render};
 requestAnimationFrame(animate);
 }catch(e){fail(e);}
 })();
