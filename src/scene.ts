@@ -580,7 +580,7 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
 
   // Small peripheral props and parked vehicles keep the driving lanes clear.
   function cone(x: number, z: number) {
-    let b = box(x, 0.04, z, 0.55, 0.08, 0.55, mats.black, true);
+    box(x, 0.04, z, 0.55, 0.08, 0.55, mats.black, true);
     let g = new THREE.ConeGeometry(0.2, 0.65, 12);
     let cone = new THREE.Mesh(g, mats.red);
     cone.position.set(x, 0.38, z);

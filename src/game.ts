@@ -609,8 +609,7 @@ try {
     simSteps++;
   }
 
-  let cameraSnap = true,
-    wheelAngle = 0;
+  let cameraSnap = true;
   const desired = new THREE.Vector3(),
     target = new THREE.Vector3();
   function cameraCollision(from: Vector3, to: Vector3) {

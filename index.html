@@ -4290,7 +4290,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     scene.environment = pmrem.fromScene(envScene, 0.025, 0.1, 80).texture;
     pmrem.dispose();
     function cone(x, z) {
-      let b = box(x, 0.04, z, 0.55, 0.08, 0.55, mats.black, true);
+      box(x, 0.04, z, 0.55, 0.08, 0.55, mats.black, true);
       let g = new THREE2.ConeGeometry(0.2, 0.65, 12);
       let cone2 = new THREE2.Mesh(g, mats.red);
       cone2.position.set(x, 0.38, z);
@@ -4759,13 +4759,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       to.x = clamp4(to.x, -36.9, 36.9);
       to.z = clamp4(to.z, -44.9, 44.9);
     }, updateVisuals = function(dt) {
-      const { physics, wheelAngle: wheelAngle2 } = run;
+      const { physics, wheelAngle } = run;
       car.group.position.set(physics.x, 0, physics.z);
       car.group.rotation.y = physics.heading;
       car.body.rotation.z = physics.roll;
       car.body.rotation.x = physics.pitch;
       for (const f of car.frontWheels) f.rotation.y = physics.steering;
-      for (const w of car.wheels) w.rotation.x = wheelAngle2;
+      for (const w of car.wheels) w.rotation.x = wheelAngle;
       if (car.tailLights.length)
         car.tailLights[0].material.emissiveIntensity = currentInput.brake ? 2 : 0.32;
       contact.position.set(physics.x, 0.016, physics.z);
@@ -5149,7 +5149,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       "missed-exit": "Grip exit missed. Restart to retry.",
       contact: "Contact. Restart for a clean run."
     };
-    let cameraSnap = true, wheelAngle = 0;
+    let cameraSnap = true;
     const desired = new THREE.Vector3(), target = new THREE.Vector3();
     const mg = $("map").getContext("2d");
     let hudClock = 0;
