@@ -928,8 +928,8 @@ try {
     },
   };
   requestAnimationFrame(animate);
-} catch (e) {
-  console.error(e);
+} catch (error) {
+  console.error(error);
   fail(
     "The garage couldn’t open.",
     "Open this file in a browser with WebGL and graphics acceleration enabled.",

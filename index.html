@@ -5204,8 +5204,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
     };
     requestAnimationFrame(animate);
-  } catch (e) {
-    console.error(e);
+  } catch (error) {
+    console.error(error);
     fail(
       "The garage couldn\u2019t open.",
       "Open this file in a browser with WebGL and graphics acceleration enabled."
