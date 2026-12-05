@@ -14,6 +14,9 @@ const tick = 1 / 120;
 const approach = [[270,1,0],[28,1,-1],[41,1,-1,true],[35,1,1]];
 const exit = [[80,0,0,false,1],[216,0,0]];
 const report = (name, value) => process.stdout.write(JSON.stringify({name,...value}) + "\n");
+const lessonPosition = (x,z) => ({x,z,forwardSpeed:8,contacted:false});
+const boxCenter = box => ({x:box.x+box.width/2,y:box.y+box.height/2});
+const intersects = (a,b) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom;
 
 function scripts(html) {
   return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
@@ -95,14 +98,13 @@ function rules(html, stock, fresh) {
     fixed(chain, 48, slide);
     assert.equal(fixed(chain,168,{...settled,yawRate:.51})[0]?.event,'unsettled');
     const lesson = new CornerLesson();
-    const position = (x,z) => ({x,z,forwardSpeed:8,contacted:false});
-    lesson.step(position(-15,-16),chain);
-    lesson.step(position(-15,-20),chain);
+    lesson.step(lessonPosition(-15,-16),chain);
+    lesson.step(lessonPosition(-15,-20),chain);
     assert.equal(lesson.stage,'entry');
-    lesson.step(position(-15,-16),chain);
+    lesson.step(lessonPosition(-15,-16),chain);
     assert.equal(lesson.stage,'slide');
-    lesson.step(position(-15,-20),chain);
-    lesson.step({...position(-16,-12),contacted:true},chain);
+    lesson.step(lessonPosition(-15,-20),chain);
+    lesson.step({...lessonPosition(-16,-12),contacted:true},chain);
     assert.equal(lesson.stage,'contact');
     report('fresh reverse-gate and angular recovery boundaries', {stage:lesson.stage});
   }
@@ -379,8 +381,7 @@ async function browserCases(browser, fresh) {
   const right = await touch.locator('[data-control=right]').boundingBox();
   const hand = await touch.locator('[data-control=handbrake]').boundingBox();
   assert(right.x+right.width<hand.x);
-  const center = box => ({x:box.x+box.width/2,y:box.y+box.height/2});
-  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[center(gas),center(right)]});
+  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[boxCenter(gas),boxCenter(right)]});
   await touch.waitForFunction(() => window.__garage.state.input.throttle === 1 && window.__garage.state.input.steer === -1);
   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await touch.waitForFunction(() => window.__garage.state.input.throttle === 0 && window.__garage.state.input.steer === 0);
@@ -406,7 +407,7 @@ async function browserCases(browser, fresh) {
   assert.equal((await state(touch)).orbitYaw,-Math.PI/4);
   await touch.getByRole('button',{name:'Center view',exact:true}).tap();
   assert.equal((await state(touch)).orbitYaw,0);
-  report('320px touch chord and uncluttered score', {steerCenter:center(right),gap:hand.x-(right.x+right.width)});
+  report('320px touch chord and uncluttered score', {steerCenter:boxCenter(right),gap:hand.x-(right.x+right.width)});
   await touch.close();
 
   for (const [width,height] of [[320,240],[568,320]]) {
@@ -416,19 +417,23 @@ async function browserCases(browser, fresh) {
     assert(active.chain > 0);
     assert.equal(active.lesson,'exit');
     const boxes = await compact.evaluate(() => {
-      const rect = el => el.getBoundingClientRect().toJSON();
+      const hudSelectors = {
+        session: '.session',
+        dash: '#dash',
+        speedUnit: '#dash .unit',
+        slip: '#dash .slip',
+        lesson: '#lessonStatus',
+        chain: '#chain',
+      };
+      const hud = Object.fromEntries(Object.entries(hudSelectors).map(([name, selector]) => [
+        name, document.querySelector(selector).getBoundingClientRect().toJSON(),
+      ]));
       return {
-        controls:[...document.querySelectorAll('[data-control]')].map(rect),
-        toolButtons:[...document.querySelectorAll('.tool')].map(rect),
-        session:rect(document.querySelector('.session')),
-        dash:rect(document.querySelector('#dash')),
-        speedUnit:rect(document.querySelector('#dash .unit')),
-        slip:rect(document.querySelector('#dash .slip')),
-        lesson:rect(document.querySelector('#lessonStatus')),
-        chain:rect(document.querySelector('#chain')),
+        ...hud,
+        controls: Array.from(document.querySelectorAll('[data-control]'), el => el.getBoundingClientRect().toJSON()),
+        toolButtons: Array.from(document.querySelectorAll('.tool'), el => el.getBoundingClientRect().toJSON()),
       };
     });
-    const intersects = (a,b) => a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom;
     assert(!boxes.controls.some(button => [boxes.lesson,boxes.chain,boxes.dash].some(hud => intersects(button,hud))));
     assert(!intersects(boxes.session,boxes.dash));
     assert(!intersects(boxes.session,boxes.lesson));
@@ -633,9 +638,6 @@ async function reviewCases(browser, beforeFile) {
       const { scene } = window.__garage;
       const skid = scene.children.find(object => object.visible && object.name === 'Tire tracks').geometry;
       const smoke = scene.children.find(object => object.visible && object.name === 'Tire smoke').geometry;
-      const fingerprint = async array => Array.from(
-        new Uint8Array(await crypto.subtle.digest('SHA-256',array)),
-      );
       const { count } = skid.drawRange;
       const skidPositions = skid.getAttribute('position').array.subarray(0,count*3);
       const { position, aAlpha, aSize } = smoke.attributes;
@@ -644,10 +646,12 @@ async function reviewCases(browser, beforeFile) {
         if (aAlpha.array[i] === 0) continue;
         lit.push(i, ...position.array.subarray(i*3,i*3+3), aAlpha.array[i], aSize.array[i]);
       }
-      return {
-        segments:count/6, particles:lit.length/6, skid:await fingerprint(skidPositions),
-        smoke:await fingerprint(new Float32Array(lit)),
-      };
+      const [skidHash, smokeHash] = await Promise.all(
+        [skidPositions, new Float32Array(lit)].map(async values =>
+          Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', values))),
+        ),
+      );
+      return { segments: count / 6, particles: lit.length / 6, skid: skidHash, smoke: smokeHash };
     });
     const bank = await play(driving,exit,cadence);
     snapshots.push({

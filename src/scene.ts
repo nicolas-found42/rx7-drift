@@ -17,6 +17,13 @@ export const WIDTH = 76;
 export const LENGTH = 92;
 const TAU = Math.PI * 2;
 
+function canvas(w: number, h: number) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
 export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) {
   const W = WIDTH;
   const L = LENGTH;
@@ -24,12 +31,6 @@ export function createGarageScene(THREE: ThreeRuntime, view: HTMLCanvasElement) 
   function rnd() {
     seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
     return seed / 4_294_967_296;
-  }
-  function canvas(w: number, h: number) {
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    return c;
   }
   const renderer = new THREE.WebGLRenderer({
     canvas: view,

@@ -3057,12 +3057,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         })
       );
     function decal(w, h, x, y, z, draw, rear = true) {
-      const canvas = document.createElement("canvas");
-      canvas.width = 512;
-      canvas.height = Math.max(96, Math.round(512 * h / w));
-      const ctx = canvas.getContext("2d");
-      draw(ctx, canvas.width, canvas.height);
-      const tex = new THREE2.CanvasTexture(canvas);
+      const canvas2 = document.createElement("canvas");
+      canvas2.width = 512;
+      canvas2.height = Math.max(96, Math.round(512 * h / w));
+      const ctx = canvas2.getContext("2d");
+      draw(ctx, canvas2.width, canvas2.height);
+      const tex = new THREE2.CanvasTexture(canvas2);
       tex.colorSpace = THREE2.SRGBColorSpace;
       tex.anisotropy = 4;
       const mat = new THREE2.MeshBasicMaterial({
@@ -3777,6 +3777,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   var WIDTH = 76;
   var LENGTH = 92;
   var TAU = Math.PI * 2;
+  function canvas(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  }
   function createGarageScene(THREE2, view2) {
     const W = WIDTH;
     const L = LENGTH;
@@ -3784,12 +3790,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     function rnd() {
       seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
       return seed / 4294967296;
-    }
-    function canvas(w, h) {
-      const c = document.createElement("canvas");
-      c.width = w;
-      c.height = h;
-      return c;
     }
     const renderer = new THREE2.WebGLRenderer({
       canvas: view2,
